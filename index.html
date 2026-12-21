@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#561d52">
+<title>רוט אלבומים</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- 1 · כניסה -->
+  <section class="screen welcome" id="s-welcome">
+    <div class="center">
+      <img src="logo.png" alt="רוט אלבומים" class="logo">
+      <h1>הזיכרונות שלכם,<br>בכמה לחיצות</h1>
+      <svg class="ai-album" viewBox="0 0 72 72" aria-label="אלבום תמונות עם בינה מלאכותית">
+        <rect x="6" y="14" width="46" height="52" rx="4" class="pages"/>
+        <path d="M6 61h46M6 57h46" class="edge"/>
+        <g transform="translate(-4 2)">
+        <rect x="11" y="9" width="46" height="52" rx="4" class="cover"/>
+        <rect x="47" y="9" width="10" height="52" rx="3" class="spine"/>
+        <path d="M47 18v34" class="stitch"/>
+        <rect x="17" y="17" width="26" height="21" rx="2" class="photo"/>
+        <path d="M17 35l7-8 5 5 5-6 9 9" />
+        <circle cx="35" cy="23" r="2.2" class="fillc"/>
+        <path d="M20 46h20M20 51h13" class="edge"/>
+      </g>
+        <path class="spark" d="M58 2l2.6 6L67 10.6 60.6 13 58 19l-2.6-6L49 10.6 55.4 8z"/>
+        <path class="spark" d="M67 22l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z"/>
+      </svg>
+      <ol class="flow">
+        <li><b>1</b><span>מעצבים כאן</span></li>
+        <li><b>2</b><span>שולחים לעצמכם בוואטסאפ או במייל</span></li>
+        <li><b>3</b><span>פותחים בתוכנה במחשב ומזמינים</span></li>
+      </ol>
+    </div>
+    <div class="resume" id="resume" hidden>
+      <b id="resume-t"></b>
+      <button class="primary" id="resume-go">להמשיך מהמקום שעצרתי</button>
+      <button class="secondary" id="resume-new">להתחיל מחדש</button>
+    </div>
+    <div class="grow"></div>
+    <button class="primary" id="go-start"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></svg>אני רוצה להתחיל לעצב</button>
+    <p class="note">התמונות נשארות אצלכם בטלפון. שום דבר לא נשלח לאף אחד.</p>
+  </section>
+
+  <!-- 2 · מוצר -->
+  <section class="screen" id="s-product">
+    <header class="top">
+      <button class="round back" data-back="s-welcome" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">שלב 2 מתוך 5</span>
+    </header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+    <h2>מה נעצב היום?</h2>
+    <p class="sub">בחרו מוצר אחד, אפשר תמיד להתחיל מחדש.</p>
+    <div class="cards">
+      <button class="card sel" data-product="album">
+        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5V19.5"/></svg></span>
+        <b>אלבום</b><small>דפים עם תמונות</small>
+      </button>
+      <button class="card" data-product="calendar">
+        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span>
+        <b>לוח שנה</b><small>תמונה לכל חודש</small>
+      </button>
+      <button class="card" data-product="single">
+        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 3-3 4 4"/></svg></span>
+        <b>תמונה בודדת</b><small>עם טקסט ומסגרת</small>
+      </button>
+      <button class="card" data-product="collage">
+        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="9" height="8" rx="1.5"/><rect x="15" y="4.5" width="5" height="8" rx="1.5"/><rect x="4" y="14.5" width="5" height="5" rx="1.5"/><rect x="11" y="14.5" width="9" height="5" rx="1.5"/></svg></span>
+        <b>קולאז׳</b><small>כמה תמונות בדף אחד</small>
+      </button>
+    </div>
+    <h3 id="shape-title">צורת האלבום</h3>
+    <div class="shapes" id="shapes">
+      <button class="shape sel" data-shape="square"><i style="width:26px;height:26px"></i>מרובע</button>
+      <button class="shape" data-shape="portrait"><i style="width:20px;height:28px"></i>לאורך</button>
+      <button class="shape only-album" data-shape="panorama"><i style="width:34px;height:18px"></i>פנורמי</button>
+      <button class="shape only-single" data-shape="landscape" hidden><i style="width:30px;height:20px"></i>לרוחב</button>
+    </div>
+    <div class="grow"></div>
+    <button class="primary" id="go-photos">המשך לבחירת תמונות</button>
+  </section>
+
+  <!-- 3 · תמונות -->
+  <section class="screen" id="s-photos">
+    <header class="top">
+      <button class="round back" data-back="s-product" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">שלב 3 מתוך 5</span>
+    </header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <div class="headrow">
+      <div><h2>בחרו תמונות</h2><p class="sub" id="photos-sub">לחצו על ״הוספת תמונות״ כדי לבחור מהגלריה</p></div>
+      <span class="pill" id="count-pill">0 נבחרו</span>
+    </div>
+    <div class="scroll">
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty">עוד אין תמונות.<br>לחצו על הכפתור למטה.</div>
+    </div>
+    <input id="file" type="file" accept="image/*" multiple hidden>
+    <div class="row2">
+      <button class="secondary" id="add-photos">הוספת תמונות</button>
+      <button class="secondary" id="sel-all">סימון הכול</button>
+    </div>
+    <button class="primary" id="go-single" hidden disabled>המשך</button>
+    <button class="secondary" id="go-manual" disabled>עיצוב ריק, אסדר בעצמי</button>
+    <button class="primary" id="go-preview" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15v4M16.5 17h4"/></svg>
+      עיצוב אוטומטי
+    </button>
+  </section>
+
+  <!-- 4 · תצוגה -->
+  <section class="screen" id="s-preview">
+    <header class="top">
+      <button class="round back" data-back="s-photos" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">שלב 4 מתוך 5</span>
+    </header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <h2>ככה האלבום נראה</h2>
+    <div class="pagebox"><div class="page" id="page"></div></div>
+    <div class="ccap-view" id="ccap-view" hidden></div>
+    <div class="pager">
+      <button class="round" id="prev" aria-label="דף קודם"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div><b id="pager-t">דף 1 מתוך 1</b><small>המספור כאן לנוחות העיון בלבד, ולא מודפס</small></div>
+      <button class="round" id="next" aria-label="דף הבא"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    </div>
+    <div class="trayhead"><div class="lbl">התמונות שבחרתם. גררו אל הדף, או לחצו להוספה</div><button class="ghost" id="multi-btn">בחירה מרובה</button></div>
+    <div class="tray" id="tray"></div>
+    <button class="primary" id="add-sel" hidden style="height:46px;font-size:16px;margin-top:6px"></button>
+    <div class="strip" id="strip"></div>
+    <div class="layouts" id="layouts" role="group" aria-label="תבנית הדף">
+      <span>מספר התמונות בדף</span>
+      <button id="cnt-minus" aria-label="פחות תמונות בדף">−</button>
+      <b id="cnt-n">1</b>
+      <button id="cnt-plus" aria-label="עוד תמונה בדף">+</button>
+    </div>
+    <div class="layouts" id="variants-row"><span>פריסה</span><div class="variants" id="variants"></div></div>
+    <button class="secondary" id="fit-all" hidden style="margin-top:8px">כל התמונות בשלמות, בלי חיתוך</button>
+    <p class="hint" id="swap-hint"></p>
+    <div class="ghost-row">
+      <button class="ghost" id="move-prev">הקדמת הדף</button>
+      <button class="ghost" id="del-page">מחיקת הדף</button>
+      <button class="ghost" id="open-book">תצוגת ספר</button>
+      <button class="ghost" id="move-next">הזזת הדף אחורה</button>
+    </div>
+    <div id="collage-extra" hidden>
+      <label for="ccap" class="lbl">טקסט מתחת לקולאז׳ (אפשר להשאיר ריק)</label>
+      <input id="ccap" type="text" maxlength="60" placeholder="למשל: משפחת כהן, 2026">
+      <div class="lbl">מסגרת לתמונות</div>
+      <div class="frames" id="cframes" role="group" aria-label="מסגרת">
+        <button data-cframe="none" class="sel"><i style="background:#fff;border:1.5px solid #cbb9c9"></i>ללא</button>
+        <button data-cframe="black"><i style="background:#1d1d1f"></i>שחור</button>
+        <button data-cframe="gold"><i style="background:#c9a227"></i>זהב</button>
+        <button data-cframe="brand"><i style="background:#561d52"></i>סגול</button>
+      </div>
+    </div>
+    <div class="grow"></div>
+    <button class="primary" id="go-send">מאשרים ושולחים</button>
+  </section>
+
+  <!-- 4 · תמונה בודדת -->
+  <section class="screen" id="s-single">
+    <header class="top">
+      <button class="round back" data-back="s-photos" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">שלב 4 מתוך 5</span>
+    </header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <h2>ככה התמונה נראית</h2>
+    <div class="pagebox"><div class="single-card" id="single-card"><div class="single-photo" id="single-photo"><img id="single-img" alt=""></div><div class="single-cap" id="single-cap-view"></div></div></div>
+    <label for="cap" class="lbl">טקסט מתחת לתמונה (אפשר להשאיר ריק)</label>
+    <input id="cap" type="text" maxlength="60" placeholder="למשל: משפחת כהן, 2026">
+    <div class="lbl">מסגרת</div>
+    <div class="frames" id="frames" role="group" aria-label="מסגרת">
+      <button data-frame="none" class="sel"><i style="background:#fff;border:1.5px solid #cbb9c9"></i>ללא</button>
+      <button data-frame="black"><i style="background:#1d1d1f"></i>שחור</button>
+      <button data-frame="gold"><i style="background:#c9a227"></i>זהב</button>
+      <button data-frame="brand"><i style="background:#561d52"></i>סגול</button>
+    </div>
+    <div class="grow"></div>
+    <button class="primary" id="go-single-send">מאשרים ושולחים</button>
+  </section>
+
+  <!-- 4 · לוח שנה -->
+  <section class="screen" id="s-calendar">
+    <header class="top">
+      <button class="round back" data-back="s-photos" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">שלב 4 מתוך 5</span>
+    </header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <h2>תמונה לכל חודש</h2>
+    <p class="sub">לחצו על תמונה כדי להחליף. הימים של החודש מתווספים אוטומטית בתוכנה.</p>
+    <div class="lbl">סוג הלוח</div>
+    <div class="frames" id="cal-mode" role="group" aria-label="סוג הלוח">
+      <button data-mode="greg" class="sel">לועזי</button>
+      <button data-mode="heb">עברי</button>
+    </div>
+    <div class="lbl">זמני שבת בלוח</div>
+    <select id="cal-city" aria-label="זמני שבת">
+      <option value="">ללא זמני שבת</option>
+      <option>ירושלים</option>
+      <option>תל אביב</option>
+      <option>חיפה</option>
+      <option>באר שבע</option>
+    </select>
+    <div class="lbl">שנה</div>
+    <div class="frames" id="years" role="group" aria-label="שנה"></div>
+    <div class="cal-list" id="cal-list"></div>
+    <div class="grow"></div>
+    <button class="primary" id="go-cal-send">מאשרים ושולחים</button>
+  </section>
+
+  <!-- 5 · שליחה -->
+  <section class="screen" id="s-send">
+    <header class="top"><span></span><span class="step">שלב 5 מתוך 5</span></header>
+    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <h2>שומרים את העיצוב</h2>
+    <p class="sub" id="send-sub">מכינים את קובץ ההזמנה…</p>
+    <div class="summary">
+      <div class="sum-top"><span class="ico big"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5V19.5"/></svg></span>
+        <div><b id="sum-product">אלבום</b><small id="sum-detail"></small></div></div>
+    </div>
+    <div class="progress">
+      <div class="kv"><b id="prog-t">מכינים את הקובץ</b><span class="pct" id="prog-pct">0%</span></div>
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="track"><div id="fill"></div></div>
+      <div class="kv small"><span id="prog-a"></span><span id="prog-b"></span></div>
+    </div>
+    <p class="hint" id="send-hint">הקובץ נוצר בטלפון שלכם. כדי להמשיך במחשב, שלחו אותו לעצמכם בוואטסאפ או במייל.</p>
+    <div class="grow"></div>
+    <button class="primary" id="share-btn" hidden>שליחה לעצמי</button>
+    <button class="secondary" id="save-btn" hidden>שמירת הקובץ בטלפון</button>
+    <button class="secondary" id="cancel-send">חזרה לעריכה</button>
+  </section>
+
+  <!-- 6 · סיום -->
+  <section class="screen done" id="s-done">
+    <div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>העיצוב<br>שמור</h1>
+    <ol class="steps">
+      <li>שלחו את הקובץ לעצמכם, בוואטסאפ או במייל.</li>
+      <li>פתחו אותו במחשב ושמרו אותו בתיקיית ההורדות.</li>
+      <li>בתוכנה לחצו על <b>״📱 עיצוב מהנייד״</b> ובחרו בקובץ.</li>
+      <li>ממשיכים לערוך, ובסוף שולחים להדפסה.</li>
+    </ol>
+    <div class="summary">
+      <div class="kv"><span>מספר הזמנה</span><b id="done-no"></b></div>
+      <hr>
+      <div class="kv"><span>מוצר</span><b id="done-product"></b></div>
+      <div class="kv"><span>הוכן</span><b id="done-date"></b></div>
+    </div>
+    <div class="grow"></div>
+    <button class="secondary" id="again-share">שליחה לעצמי שוב</button>
+    <button class="primary" id="go-home">הזמנה חדשה</button>
+  </section>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-box" id="sheet-box" role="dialog" aria-label="בחירת תמונה">
+      <div class="sheet-top"><b id="sheet-title">בחרו תמונה</b><button class="ghost" id="sheet-close">סגירה</button></div>
+      <img id="sheet-one" alt="">
+      <div class="grid" id="sheet-grid"></div>
+      <button class="secondary" id="sheet-replace" hidden>החלפת תמונה</button>
+      <button class="secondary" id="sheet-adjust" hidden>התאמת התמונה במסגרת (זום והזזה)</button>
+      <button class="secondary" id="sheet-remove" hidden>הסרת התמונה מהמשבצת</button>
+    </div>
+  </div>
+
+  <div class="adjust" id="adjust" hidden>
+    <b>גררו להזזה. גררו צד פנימה כדי לחתוך אותו</b>
+    <div class="adj-box" id="adj-box"><img id="adj-img" alt=""><i class="hdl" data-side="t"></i><i class="hdl" data-side="b"></i><i class="hdl" data-side="l"></i><i class="hdl" data-side="r"></i></div>
+    <input type="range" id="adj-zoom" min="0.3" max="4" step="0.01" value="1" aria-label="גודל התמונה">
+    <div class="row2" style="width:min(100%,420px)"><button class="secondary" id="adj-fit">כל התמונה, בלי חיתוך</button></div>
+    <div class="row2" style="width:min(100%,420px)"><button class="secondary" id="adj-replace">החלפת תמונה</button><button class="secondary" id="adj-remove">הסרה מהדף</button></div>
+    <div class="row2"><button class="secondary" id="adj-reset">איפוס</button><button class="primary" id="adj-done" style="flex:1;height:48px">סיום</button></div>
+  </div>
+
+  <div class="book" id="book" hidden>
+    <div class="book-top"><button class="ghost light" id="book-close">סגירה</button><b id="book-t"></b><span></span></div>
+    <div class="book-stage" id="book-stage">
+      <button class="round" id="book-prev" aria-label="דף קודם"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="page" id="book-page"></div>
+      <button class="round" id="book-next" aria-label="דף הבא"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    </div>
+  </div>
+
+  <div class="busy" id="busy" hidden><div><b id="busy-t">מכינים תמונות</b><small id="busy-n"></small></div></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
