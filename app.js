@@ -984,7 +984,6 @@ $("#save-btn").addEventListener("click", () => { saveFile(); goDone(); });
 /* ---------- 6 · סיום ---------- */
 function goDone() {
   const d = st.builtAt || new Date();
-  $("#done-no").textContent = st.orderNo;
   $("#done-product").textContent = st.sumLabel + " · " + st.sumDetail;
   $("#done-date").textContent = d.toLocaleDateString("he-IL") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   const can = !!(navigator.share && st.file);
