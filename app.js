@@ -1311,8 +1311,7 @@ function trayIds(id) {      // מה נגרר: כל המסומנות אם התמ�
   return pick.size > 1 && pick.has(id) ? pool().map(p => p.id).filter(x => pick.has(x)) : [id];
 }
 function updatePickUi() {
-  $("#multi-btn").classList.toggle("on", st.manual);
-  $("#multi-btn").textContent = st.manual ? "סיום מצב ידני" : "מצב ידני";
+  $$("#mode-seg button").forEach(b => b.classList.toggle("on", (b.dataset.m === "manual") === !!st.manual));
   const b = $("#add-sel"); b.hidden = pick.size === 0 || st.manual;
   b.textContent = "הוספת " + pick.size + " תמונות לדף";
 }
@@ -1441,13 +1440,16 @@ function renderTray() {
   window.addEventListener("pointerup", e => { if (d && e.pointerId === d.pid) end(e, true); });
   window.addEventListener("pointercancel", e => { if (d && e.pointerId === d.pid) end(e, false); });
   document.addEventListener("touchmove", e => { if (d && d.on) e.preventDefault(); }, { passive: false });
-  $("#multi-btn").addEventListener("click", () => {
-    st.manual = !st.manual; hand = null; pick.clear(); fsel = -1;
+  $("#mode-seg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const want = b.dataset.m === "manual";
+    if (want === !!st.manual) return;
+    st.manual = want; hand = null; pick.clear(); fsel = -1;
     if (!st.manual) st.pages.forEach(pg => { if (pg.free && pg.manualFree) toAuto(pg); });
     // במצב ידני הדפים לא מסתדרים לבד: הפריסה הנוכחית נשארת קבועה
     if (st.manual) st.pages.forEach(pg => { pg.smart = false; });
     renderAll();
-    toast(st.manual ? "מצב ידני: בוחרים תמונה במגש ואז משבצת בדף, או גוררים" : "המצב הידני כבוי: הדף יסתדר לבד כשמוסיפים תמונות");
+    toast(st.manual ? "ידני: מוסיפים תמונה מהמגש וגוררים אותה בחופשיות בדף" : "אוטומטי: הדף מסתדר לבד כשמוסיפים תמונות");
   });
   $("#add-sel").addEventListener("click", () => {
     const ids = pool().map(p => p.id).filter(x => pick.has(x));

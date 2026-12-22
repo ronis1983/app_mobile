@@ -413,3 +413,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 
 
 #bgpanel .row2 button{white-space:nowrap;flex:1;height:48px}
+
+.modeseg{flex:none;width:150px;gap:2px;padding:3px;background:#f1ecf3;border-radius:12px}
+.modeseg button{height:34px;border:0;background:transparent;border-radius:9px;font-size:14px;font-weight:600;color:#6b5a69}
+.modeseg button.on{background:#fff;color:var(--p);box-shadow:0 1px 3px rgba(0,0,0,.2)}
