@@ -226,7 +226,9 @@ function autoDesign() {
   st.cur = 0; st.mode = "auto";
 }
 
+const freePage = () => { const p = emptyPage(0); p.free = []; p.smart = false; return p; };
 function startManual() {
+  st.manual = true; hand = null;
   if (st.product === "collage" && st.pages.length > 1) st.pages = [st.pages[0]];
   // אם כבר התחילו לסדר ידנית: ממשיכים מאותו מקום, בלי תמונות שבוטל הסימון שלהן
   if (st.mode === "manual" && st.pages.length) {
@@ -234,7 +236,7 @@ function startManual() {
     st.pages.forEach(pg => { pg.ids = pg.ids.map((id, i) => { if (ok.has(id)) return id; pg.crops[i] = null; return null; }); });
     st.cur = Math.min(st.cur, st.pages.length - 1);
   } else {
-    st.pages = [emptyPage(0)];      // דף ריק לגמרי: בלי תבנית, התמונות מסתדרות לבד
+    st.pages = [freePage()];      // דף ריק לגמרי: התמונות חופשיות, מוסיפים מהמגש וגוררים
     st.cur = 0; st.mode = "manual";
   }
 }
@@ -493,7 +495,7 @@ function renderPage() {
   $("#cnt-n").textContent = pg.n;
   $("#cnt-minus").disabled = pg.n <= 0; $("#cnt-plus").disabled = pg.n >= MAX_SLOTS;
   const free = pool().length - usedIds().size;
-  $("#swap-hint").textContent = free > 0
+  $("#swap-hint").textContent = pg.free ? (free > 0 ? free + " תמונות עוד לא בדף. לחצו על תמונה במגש כדי להוסיף אותה." : "כל התמונות בדף.") : free > 0
     ? free + " תמונות שבחרתם עוד לא נמצאות באף דף. גררו אותן מהמגש אל הדף."
     : "לחצו על משבצת כדי להחליף או להסיר תמונה.";
 }
@@ -516,7 +518,7 @@ function renderStrip() {
   add.className = "add"; add.setAttribute("aria-label", "הוספת דף");
   add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>דף חדש</span>';
   add.addEventListener("click", () => {
-    st.pages.push(emptyPage(0)); st.pages[st.pages.length - 1].smart = !st.manual;
+    st.pages.push(st.manual ? freePage() : emptyPage(0)); st.pages[st.pages.length - 1].smart = !st.manual;
     st.cur = st.pages.length - 1; renderAll();
   });
   s.appendChild(add);
@@ -1149,6 +1151,11 @@ function locate(id) {
 function addToPage(pi, id, slot) {
   const pg = st.pages[pi], old = locate(id);
   if (old && old.p === pi && (slot === undefined || slot === old.i)) { st.cur = pi; return; }
+  if (pg.free) {
+    if (old) { st.pages[old.p].ids[old.i] = null; st.pages[old.p].crops[old.i] = null; if (st.pages[old.p].free) st.pages[old.p].free[old.i] = null; }
+    pg.ids.push(id); pg.crops.push(null); pg.free.push(null); pg.n = pg.ids.length;
+    st.cur = pi; fsel = -1; return;
+  }
   if (st.manual && slot === undefined && pg.ids.indexOf(null) < 0) {
     toast(pg.n ? "אין משבצת פנויה בדף. הוסיפו משבצת עם + או בחרו דף אחר" : "בדף אין משבצות. הוסיפו משבצת עם +");
     return;
@@ -1224,7 +1231,10 @@ function renderTray() {
       d.ghost.remove(); clearDrop();
       if (t) { addMany(t.pi, d.ids, t.slot); pick.clear(); renderAll(); }
     } else if (drop && !d.moved) {
-      if (st.manual) {                                 // מצב ידני: בוחרים תמונה ואז משבצת
+      if (st.manual && st.pages[st.cur].free) {        // דף חופשי: התמונה נכנסת מיד
+        if (!st.pages[st.cur].ids.includes(d.id)) { addToPage(st.cur, d.id); renderAll(); }
+        else toast("התמונה כבר בדף. גררו אותה בדף כדי להזיז");
+      } else if (st.manual) {                                 // מצב ידני: בוחרים תמונה ואז משבצת
         hand = hand === d.id ? null : d.id;
         renderTray();
       } else if (d.ctrl) {                             // Ctrl או Shift: סימון כמה תמונות
@@ -1381,7 +1391,7 @@ function drawFree(page, pg, interactive) {
     if (interactive) { const hd = document.createElement("i"); hd.className = "fh"; el.appendChild(hd); }
     page.appendChild(el);
   });
-  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">אין תמונות בדף</div>';
+  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></div>';
 }
 (function freeGestures() {
   const page = $("#page"), ptrs = new Map();
