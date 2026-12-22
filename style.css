@@ -434,3 +434,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .sw button.none{background:#fff;color:#8a7a88;font-size:16px;line-height:1}
 #fr-w{margin-top:2px}
 #fr-scope button{font-size:13px;padding:0 2px}
+.frw,.frc{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--pd);margin-top:8px}
+.frw input[type=range]{flex:1;accent-color:var(--p)}
+.frc input{width:44px;height:34px;border:1.5px solid var(--line);border-radius:8px;padding:0;background:#fff}

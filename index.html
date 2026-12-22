@@ -166,7 +166,8 @@
       <b class="adj-hint">מסגרת</b>
       <div class="seg" id="fr-scope" role="group" aria-label="על מה להחיל"><button data-s="one">תמונה נבחרת</button><button data-s="page" class="on">כל הדף</button><button data-s="all">כל הדפים</button></div>
       <div class="sw" id="fr-colors"></div>
-      <div class="seg" id="fr-w" role="group" aria-label="עובי"><button data-w="1">דקה</button><button data-w="2">בינונית</button><button data-w="3">עבה</button></div>
+      <label class="frw">עובי<input type="range" id="fr-w" min="1" max="20" step="1" value="6" aria-label="עובי המסגרת"></label>
+      <label class="frc">צבע אחר<input type="color" id="fr-custom" value="#c9a227" aria-label="צבע מסגרת אחר"></label>
       <div class="row2"><button class="secondary" id="bg-all">רקע לכל הדפים</button><button class="primary" id="bg-done">סיום</button></div>
     </div>
     <div class="adjust" id="fpanel" hidden>
