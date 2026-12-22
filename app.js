@@ -1065,6 +1065,8 @@ adjBox.addEventListener("pointermove", e => {
 });
 ["pointerup", "pointercancel"].forEach(t => adjBox.addEventListener(t, e => adj.ptrs.delete(e.pointerId)));
 adjBox.addEventListener("wheel", e => { e.preventDefault(); adjZoom(adj.c.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+$("#adj-in").addEventListener("click", () => adjZoom(adj.c.z * 1.15));
+$("#adj-out").addEventListener("click", () => adjZoom(adj.c.z / 1.15));
 $("#adj-zoom").addEventListener("input", e => adjZoom(Number(e.target.value)));
 $("#adj-reset").addEventListener("click", () => { adj.c = { ...(adj.pg.smart ? SMART_CROP : DEF_CROP) }; syncFitBtn(); adjRefresh(); });
 $("#adj-done").addEventListener("click", () => {

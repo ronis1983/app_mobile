@@ -314,3 +314,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 
 .ios-hint{font-size:13px;line-height:1.5;color:#6b5a69;text-align:center;margin:6px 4px}
 #install-btn{margin-bottom:8px}
+
+.zoomrow{display:flex;align-items:center;gap:10px;width:min(100%,420px)}
+.zoomrow input{flex:1}
+.zbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:26px;line-height:1;color:var(--p);flex:none}
