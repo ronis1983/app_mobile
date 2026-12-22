@@ -1,4 +1,4 @@
-﻿"use strict";
+"use strict";
 /* רוט אלבומים – אתר להזמנת אלבום מהנייד.
    הכול רץ בטלפון: אין שרת. בסוף נוצר קובץ הזמנה (zip) שהלקוח שולח לסטודיו. */
 
@@ -14,6 +14,40 @@ const SHAPES = {
   landscape: { label: "לרוחב", ratio: 1.5,  maxW: 350 },
 };
 const AREA = "abcdefghijklmnopqrstuvwxyz";
+/* גופנים שנטענים עם האתר (עובדים גם בלי אינטרנט). desk = השם בתוכנה במחשב */
+const FONTS = {
+  heebo:  { label: "היבו",      css: '"RA Heebo", sans-serif',        desk: "Heebo" },
+  rubik:  { label: "רוביק",     css: '"RA Rubik", sans-serif',        desk: "Rubik" },
+  frank:  { label: "פרנק ריהל", css: '"RA Frank", serif',             desk: "Frank Ruhl Libre" },
+  david:  { label: "דוד",       css: '"RA David", serif',             desk: "David Libre" },
+  amatic: { label: "אמטיק (כתב יד)", css: '"RA Amatic", cursive',     desk: "Amatic SC" },
+  karan:  { label: "קרנטינה (כותרת)", css: '"RA Karantina", sans-serif', desk: "Karantina" },
+};
+const TEXT_COLORS = ["#000000", "#ffffff", "#3f1440", "#561d52", "#c9a227", "#b3261e", "#1f5fbf", "#2e7d32"];
+const BG_SOLID = ["#ffffff", "#f6f1f7", "#fbeff3", "#fff7e0", "#e8f3ec", "#e6eefa", "#2a1829", "#1d1d1f"];
+const BG_GRAD = [["#fbeff3", "#f6f1f7"], ["#fff7e0", "#fbeff3"], ["#e6eefa", "#f6f1f7"], ["#e8f3ec", "#fff7e0"], ["#561d52", "#2a1829"], ["#c9a227", "#fff7e0"]];
+const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.color || "";
+let tsel = -1, tselPage = -1;
+function fitTexts(page) {
+  const w = page.getBoundingClientRect().width || 350;
+  $$(".ptext", page).forEach(n => { n.style.fontSize = (w * Number(n.dataset.size) / 100) + "px"; });
+}
+function drawTexts(page, pg, interactive) {
+  (pg.texts || []).forEach((t, i) => {
+    const n = document.createElement("div");
+    n.className = "ptext" + (interactive && i === tsel ? " sel" : "");
+    n.dataset.size = t.size;
+    n.style.cssText = "left:" + t.x * 100 + "%;top:" + t.y * 100 + "%;color:" + t.color + ";font-family:" + (FONTS[t.font] || FONTS.heebo).css +
+      ";font-weight:" + (t.bold ? 700 : 400) + ";text-align:" + (t.align || "center");
+    const tx = document.createElement("span"); tx.className = "ptx"; tx.textContent = t.t; n.appendChild(tx);
+    if (interactive) {
+      const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת הטקסט"); x.textContent = "×"; n.appendChild(x);
+      const ed = document.createElement("i"); ed.className = "fe"; ed.setAttribute("aria-label", "עריכת הטקסט"); ed.textContent = "✎"; n.appendChild(ed);
+    }
+    page.appendChild(n);
+  });
+  fitTexts(page);
+}
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 const HEB_MONTHS = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"];
 const HEB_MONTHS_LEAP = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר א׳", "אדר ב׳", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"];
@@ -396,6 +430,24 @@ function pageGeometry(pg) {
   host.remove();
   return { ratio: pr.width / pr.height, slots: out };
 }
+/* הטקסטים של דף: מיקום וגודל ביחס לדף (0-1), כדי שהעורך בבית ישחזר אותם */
+function pageTexts(pg) {
+  if (!(pg.texts || []).length) return [];
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;visibility:hidden;pointer-events:none";
+  const el = document.createElement("div"); el.className = "page"; host.appendChild(el);
+  document.body.appendChild(host);
+  drawPage(el, pg, false, 1);
+  el.style.maxWidth = "400px"; el.style.width = "400px"; fitTexts(el);
+  const pr = el.getBoundingClientRect(), out = [];
+  $$(".ptext", el).forEach((n, i) => {
+    const t = pg.texts[i], r = n.getBoundingClientRect(), f = v => +v.toFixed(5);
+    out.push({ t: t.t, x: f((r.left - pr.left) / pr.width), y: f((r.top - pr.top) / pr.height), w: f(r.width / pr.width), h: f(r.height / pr.height),
+      size: t.size, color: t.color, font: (FONTS[t.font] || FONTS.heebo).desk, bold: !!t.bold, align: t.align || "center" });
+  });
+  host.remove();
+  return out;
+}
 function fitImg(img, bw, bh, c) {
   const nw = img.naturalWidth, nh = img.naturalHeight;
   if (!nw || !nh || !bw || !bh) return;
@@ -424,7 +476,8 @@ function drawPage(page, pg, interactive, scale) {
   const L = layoutFor(pg.n, st.shape, pg.v || 0);
   page.style.maxWidth = Math.round(sp.maxW * scale) + "px";
   page.style.aspectRatio = String(sp.ratio);
-  if (pg.free) { drawFree(page, pg, interactive); return; }
+  page.style.background = bgCss(pg.bg);
+  if (pg.free) { drawFree(page, pg, interactive); drawTexts(page, pg, interactive); return; }
   page.classList.remove("freepage");
   const smart = !!pg.smart && pg.n > 0;
   const ars = pg.ids.map(arOf);
@@ -473,10 +526,14 @@ function drawPage(page, pg, interactive, scale) {
     if (interactive) b.addEventListener("click", () => slotTap(i));
   });
   todo.forEach(([im, b, c]) => placeImg(im, b, c));
+  drawTexts(page, pg, interactive);
 }
 
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(en => fitTexts(en.target))); ro.observe($("#page")); ro.observe($("#book-page")); }
 function renderPage() {
   const pg = st.pages[st.cur];
+  if (tselPage !== st.cur) { tsel = -1; tselPage = st.cur; }
+  $("#tpanel").hidden = true; $("#bgpanel").hidden = true;
   if (!pg.free) fsel = -1;
   $("#fpanel").hidden = true;
   adj.box = null; $("#adjust").hidden = true;
@@ -804,6 +861,8 @@ async function buildOrder() {
     pagesOut = full.map(pg => pg.ids.slice());
     extra.layouts = full.map(pg => { if (pg.smart) return { slots: pg.n, smart: true, rows: smartRows(pg.ids.map(arOf), SHAPES[st.shape].ratio), direction: smartBest(pg.ids.map(arOf), SHAPES[st.shape].ratio).dir, aspects: pg.ids.map(id => +arOf(id).toFixed(3)) }; const L = layoutFor(pg.n, st.shape, pg.v || 0); return { slots: pg.n, variant: pg.v || 0, columns: L.cols, rows: L.rows, areas: L.areas }; });
     extra.geometry = full.map(pageGeometry);
+    extra.texts = full.map(pageTexts);
+    extra.backgrounds = full.map(pg => pg.bg ? (pg.bg.type === "gradient" ? { type: "gradient", color1: pg.bg.color1, color2: pg.bg.color2, angle: 90 } : { type: "color", color: pg.bg.color }) : null);
     extra.cropsInfo = full.map(pg => pg.ids.map((id, i) => id && pg.crops[i] ? { zoom: +pg.crops[i].z.toFixed(3), x: +pg.crops[i].fx.toFixed(3), y: +pg.crops[i].fy.toFixed(3), fit: !!pg.crops[i].fit, cut: [pg.crops[i].ct || 0, pg.crops[i].cb || 0, pg.crops[i].cl || 0, pg.crops[i].cr || 0].map(v => +v.toFixed(3)) } : null));
     st.sumLabel = "אלבום " + SHAPES[st.shape].label;
     if (st.product === "collage") { extra.collage = { text: st.cap.trim(), frame: st.frame }; st.sumLabel = "קולאז׳ " + SHAPES[st.shape].label; }
@@ -1602,7 +1661,7 @@ function drawFree(page, pg, interactive) {
     e.preventDefault(); put(fsel, scaleAbout(pg.free[fsel], e.deltaY < 0 ? 1.08 : 1 / 1.08, 0.5, 0.5)); queueSave();
   }, { passive: false });
   page.addEventListener("click", e => {
-    if (!e.target.classList.contains("fx")) return;
+    if (!e.target.classList.contains("fx") || !e.target.parentNode.classList.contains("slot")) return;
     const pg = pgNow(), i = Number(e.target.parentNode.dataset.i);
     pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
   });
@@ -1630,7 +1689,7 @@ function drawFree(page, pg, interactive) {
     $("#fp-size").value = v; queueSave();
   }
   page.addEventListener("click", e => {
-    if (!e.target.classList.contains("fe")) return;
+    if (!e.target.classList.contains("fe") || !e.target.parentNode.classList.contains("slot")) return;
     syncPanel(); panel.hidden = false;
     if (panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
@@ -1647,6 +1706,97 @@ function drawFree(page, pg, interactive) {
     put(fsel, { x: Math.max(0, Math.min(1 - w, cx - w / 2)), y: Math.max(0, Math.min(1 - hh, cy - hh / 2)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 });
     syncPanel(); queueSave();
   });
+})();
+
+/* ---------- טקסט ורקע לדף ---------- */
+(function textAndBg() {
+  const page = $("#page"), pgNow = () => st.pages[st.cur];
+  const nodes = () => $$(".ptext", page);
+  const cur = () => { const t = pgNow().texts; return t && t[tsel] ? t[tsel] : null; };
+  function select(i) { tsel = i; nodes().forEach((n, k) => n.classList.toggle("sel", k === i)); }
+  function paint() {                       // מעדכן את הטקסט הנבחר בדף בלי לצייר מחדש
+    const t = cur(), n = nodes()[tsel]; if (!t || !n) return;
+    n.dataset.size = t.size; n.style.color = t.color; n.style.fontFamily = (FONTS[t.font] || FONTS.heebo).css;
+    n.style.fontWeight = t.bold ? 700 : 400; n.style.textAlign = t.align || "center";
+    $(".ptx", n).textContent = t.t; fitTexts(page); queueSave();
+  }
+  function openPanel() {
+    const t = cur(); if (!t) return;
+    $("#bgpanel").hidden = true;
+    $("#tp-text").value = t.t; $("#tp-font").value = t.font; $("#tp-size").value = t.size;
+    $$("#tp-colors button").forEach(b => b.classList.toggle("sel", b.dataset.c === t.color));
+    $("#tp-bold").classList.toggle("on", !!t.bold);
+    $$("#tp-align button").forEach(b => b.classList.toggle("on", b.dataset.a === (t.align || "center")));
+    $("#tpanel").hidden = false;
+    if ($("#tpanel").scrollIntoView) $("#tpanel").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  // בניית הלוחות
+  $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
+  $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
+  $("#bg-solid").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע רקע"></button>').join("");
+  $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="שיפוע"></button>').join("");
+  $("#text-btn").addEventListener("click", () => {
+    const pg = pgNow(); if (!pg.texts) pg.texts = [];
+    pg.texts.push({ t: "הטקסט שלכם", x: 0.12, y: 0.08 + 0.1 * (pg.texts.length % 5), size: 8, color: "#3f1440", font: "heebo", bold: false, align: "center" });
+    tsel = pg.texts.length - 1; renderAll(); openPanel();
+    setTimeout(() => { const el = $("#tp-text"); el.focus(); el.select(); }, 350);
+  });
+  $("#tp-text").addEventListener("input", e => { const t = cur(); if (t) { t.t = e.target.value || " "; paint(); } });
+  $("#tp-font").addEventListener("change", e => { const t = cur(); if (t) { t.font = e.target.value; paint(); } });
+  $("#tp-size").addEventListener("input", e => { const t = cur(); if (t) { t.size = Number(e.target.value); paint(); } });
+  $("#tp-in").addEventListener("click", () => { const t = cur(); if (t) { t.size = Math.min(30, t.size * 1.12); $("#tp-size").value = t.size; paint(); } });
+  $("#tp-out").addEventListener("click", () => { const t = cur(); if (t) { t.size = Math.max(2, t.size / 1.12); $("#tp-size").value = t.size; paint(); } });
+  $("#tp-colors").addEventListener("click", e => {
+    const b = e.target.closest("button"), t = cur(); if (!b || !t) return;
+    t.color = b.dataset.c; $$("#tp-colors button").forEach(x => x.classList.toggle("sel", x === b)); paint();
+  });
+  $("#tp-bold").addEventListener("click", () => { const t = cur(); if (!t) return; t.bold = !t.bold; $("#tp-bold").classList.toggle("on", t.bold); paint(); });
+  $("#tp-align").addEventListener("click", e => {
+    const b = e.target.closest("button"), t = cur(); if (!b || !t) return;
+    t.align = b.dataset.a; $$("#tp-align button").forEach(x => x.classList.toggle("on", x === b)); paint();
+  });
+  $("#tp-done").addEventListener("click", () => { $("#tpanel").hidden = true; select(-1); });
+  // בחירה, גרירה, מחיקה ועריכה של טקסט בדף
+  let g = null;
+  page.addEventListener("pointerdown", e => {
+    const n = e.target.closest(".ptext");
+    if (!n) { if (tsel >= 0) { select(-1); $("#tpanel").hidden = true; } return; }
+    const i = nodes().indexOf(n); select(i);
+    if (e.target.classList.contains("fx") || e.target.classList.contains("fe")) return;
+    const t = pgNow().texts[i], pr = page.getBoundingClientRect();
+    g = { i, x: e.clientX, y: e.clientY, x0: t.x, y0: t.y, pr, wf: n.offsetWidth / pr.width, hf: n.offsetHeight / pr.height, pid: e.pointerId };
+    try { n.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  window.addEventListener("pointermove", e => {
+    if (!g || e.pointerId !== g.pid) return;
+    const t = pgNow().texts[g.i]; if (!t) return;
+    t.x = Math.max(0, Math.min(1 - g.wf, g.x0 + (e.clientX - g.x) / g.pr.width));
+    t.y = Math.max(0, Math.min(1 - g.hf, g.y0 + (e.clientY - g.y) / g.pr.height));
+    const n = nodes()[g.i]; if (n) { n.style.left = t.x * 100 + "%"; n.style.top = t.y * 100 + "%"; }
+  });
+  const up = e => { if (g && e.pointerId === g.pid) { g = null; queueSave(); } };
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  page.addEventListener("click", e => {
+    if (e.target.classList.contains("fx") && e.target.parentNode.classList.contains("ptext")) {
+      const i = nodes().indexOf(e.target.parentNode); pgNow().texts.splice(i, 1); tsel = -1; renderAll();
+    } else if (e.target.classList.contains("fe") && e.target.parentNode.classList.contains("ptext")) {
+      select(nodes().indexOf(e.target.parentNode)); openPanel();
+    }
+  });
+  // רקע
+  const setBg = bg => { const pg = pgNow(); pg.bg = bg; page.style.background = bgCss(bg); queueSave(); };
+  $("#bg-btn").addEventListener("click", () => {
+    const p = $("#bgpanel"); p.hidden = !p.hidden; $("#tpanel").hidden = true;
+    if (!p.hidden && p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+  $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
+  $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
+  $("#bg-all").addEventListener("click", () => {
+    const bg = pgNow().bg ? JSON.parse(JSON.stringify(pgNow().bg)) : null;
+    st.pages.forEach(p => { p.bg = bg ? { ...bg } : null; }); renderAll(); toast("הרקע הוחל על כל הדפים");
+  });
+  $("#bg-done").addEventListener("click", () => { $("#bgpanel").hidden = true; });
 })();
 
 /* ---------- בחירת פריסה לדף ---------- */
