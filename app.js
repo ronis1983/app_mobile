@@ -484,7 +484,7 @@ function renderPage() {
   renderFitAll(pg);
   $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
   if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
-  $("#free-bar").hidden = !pg.free; $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
+  $("#fr-exit").hidden = !pg.free || !pageHasPhotos(pg); $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
   $("#pager-t").textContent = "דף " + (st.cur + 1) + " מתוך " + st.pages.length;
   const atFirst = st.cur === 0, atLast = st.cur === st.pages.length - 1;
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
@@ -1388,7 +1388,7 @@ function drawFree(page, pg, interactive) {
     const im = document.createElement("img"); im.alt = ""; im.src = photoById(id).thumb;
     im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none";
     el.appendChild(im);
-    if (interactive) { const hd = document.createElement("i"); hd.className = "fh"; el.appendChild(hd); }
+    if (interactive) { const hd = document.createElement("i"); hd.className = "fh"; el.appendChild(hd); const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת התמונה"); x.textContent = "×"; el.appendChild(x); }
     page.appendChild(el);
   });
   if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></div>';
@@ -1425,6 +1425,7 @@ function drawFree(page, pg, interactive) {
     if (!el) { select(-1); return; }
     let i = Number(el.dataset.i);
     if (i !== fsel) { select(i); i = fsel; }
+    if (e.target.classList.contains("fx")) return;
     const hd = e.target.classList.contains("fh");
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pr = page.getBoundingClientRect(), b = { ...pg.free[i] };
@@ -1464,12 +1465,11 @@ function drawFree(page, pg, interactive) {
     const b = pg.free[i], R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]), el = elOf(i), w = b.w * k;
     setBox(i, { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - (w * R / ar) / 2, w }, el); queueSave();
   }
-  $("#fr-in").addEventListener("click", () => scale(1.15));
-  $("#fr-out").addEventListener("click", () => scale(1 / 1.15));
-  $("#fr-front").addEventListener("click", () => { if (fsel >= 0) { select(fsel); queueSave(); } else toast("בחרו תמונה בדף"); });
-  $("#fr-del").addEventListener("click", () => {
-    const pg = pgNow(); if (fsel < 0) { toast("בחרו תמונה בדף"); return; }
-    pg.ids.splice(fsel, 1); pg.crops.splice(fsel, 1); pg.free.splice(fsel, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
+  // מחיקה: כפתור × על התמונה הנבחרת
+  page.addEventListener("click", e => {
+    if (!e.target.classList.contains("fx")) return;
+    const pg = pgNow(), i = Number(e.target.parentNode.dataset.i);
+    pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
   });
   $("#fr-exit").addEventListener("click", exitFree);
   $("#free-btn").addEventListener("click", enterFree);
