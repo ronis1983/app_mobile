@@ -934,12 +934,12 @@ async function buildOrder() {
   st.file = new File([zip], "RotAlbums-" + st.orderNo + ".zip", { type: "application/zip" });
   setProgress(100, used.length + " תמונות", mb(st.file.size));
   $("#prog-t").textContent = "הקובץ מוכן";
-  $("#send-sub").textContent = "לחצו על ״שליחה לעצמי״ ובחרו וואטסאפ או מייל, ופתחו אותו במחשב.";
+  $("#send-sub").textContent = "לחצו על ״שיתוף״ ובחרו וואטסאפ או מייל, ופתחו אותו במחשב.";
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [st.file] }));
   $("#share-btn").hidden = !canShare;
-  $("#save-btn").hidden = false;
+  $("#save-btn").hidden = canShare;      // שמירה רק כשהמכשיר לא תומך בשיתוף (למשל מחשב)
   if (!canShare) {
-    $("#send-sub").textContent = "שמרו את הקובץ ושלחו אותו לעצמכם בוואטסאפ או במייל, ופתחו אותו במחשב.";
+    $("#send-sub").textContent = "המכשיר לא תומך בשיתוף ישיר. שמרו את הקובץ ושלחו אותו בוואטסאפ או במייל.";
     $("#save-btn").classList.add("primary"); $("#save-btn").classList.remove("secondary");
   }
 }
@@ -986,7 +986,7 @@ function goDone() {
   $("#done-product").textContent = st.sumLabel + " · " + st.sumDetail;
   $("#done-date").textContent = d.toLocaleDateString("he-IL") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   const can = !!(navigator.canShare && st.file && navigator.canShare({ files: [st.file] }));
-  $("#again-share").textContent = can ? "שליחה שוב" : "שמירה שוב";
+  $("#again-share").textContent = can ? "שיתוף שוב" : "שמירה שוב";
   show("s-done");
 }
 $("#again-share").addEventListener("click", () => {
