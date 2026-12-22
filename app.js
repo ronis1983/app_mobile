@@ -260,7 +260,12 @@ function autoDesign() {
   st.cur = 0; st.mode = "auto";
 }
 
-const freePage = () => { const p = emptyPage(0); p.free = []; p.smart = false; return p; };
+const freePage = () => { const p = emptyPage(0); p.free = []; p.smart = false; p.manualFree = true; return p; };
+/* דף שנפתח במצב ידני חוזר לסידור אוטומטי כשמכבים את המצב הידני */
+function toAuto(pg) {
+  pg.free = null; pg.manualFree = false; pg.smart = true; pg.v = 0;
+  pg.ids = pg.ids.filter(Boolean); pg.n = pg.ids.length; pg.crops = pg.ids.map(() => null);
+}
 function startManual() {
   st.manual = true; hand = null;
   if (st.product === "collage" && st.pages.length > 1) st.pages = [st.pages[0]];
@@ -1319,6 +1324,7 @@ function locate(id) {
 function addToPage(pi, id, slot) {
   const pg = st.pages[pi], old = locate(id);
   if (old && old.p === pi && (slot === undefined || slot === old.i)) { st.cur = pi; return; }
+  if (pg.free && pg.manualFree && !st.manual) toAuto(pg);
   if (pg.free) {
     if (old) { st.pages[old.p].ids[old.i] = null; st.pages[old.p].crops[old.i] = null; if (st.pages[old.p].free) st.pages[old.p].free[old.i] = null; }
     pg.ids.push(id); pg.crops.push(null); pg.free.push(null); pg.n = pg.ids.length;
@@ -1436,7 +1442,8 @@ function renderTray() {
   window.addEventListener("pointercancel", e => { if (d && e.pointerId === d.pid) end(e, false); });
   document.addEventListener("touchmove", e => { if (d && d.on) e.preventDefault(); }, { passive: false });
   $("#multi-btn").addEventListener("click", () => {
-    st.manual = !st.manual; hand = null; pick.clear();
+    st.manual = !st.manual; hand = null; pick.clear(); fsel = -1;
+    if (!st.manual) st.pages.forEach(pg => { if (pg.free && pg.manualFree) toAuto(pg); });
     // במצב ידני הדפים לא מסתדרים לבד: הפריסה הנוכחית נשארת קבועה
     if (st.manual) st.pages.forEach(pg => { pg.smart = false; });
     renderAll();
@@ -1734,7 +1741,7 @@ function drawFree(page, pg, interactive) {
   $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
   $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
   $("#bg-solid").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע רקע"></button>').join("");
-  $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="שיפוע"></button>').join("");
+  $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="מעבר צבעים"></button>').join("");
   $("#text-btn").addEventListener("click", () => {
     const pg = pgNow(); if (!pg.texts) pg.texts = [];
     pg.texts.push({ t: "הטקסט שלכם", x: 0.12, y: 0.08 + 0.1 * (pg.texts.length % 5), size: 8, color: "#3f1440", font: "heebo", bold: false, align: "center" });

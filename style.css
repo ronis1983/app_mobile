@@ -411,3 +411,5 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .sw{gap:6px}
 .sw button{width:32px;height:32px}
 
+
+#bgpanel .row2 button{white-space:nowrap;flex:1;height:48px}
