@@ -478,13 +478,14 @@ function drawPage(page, pg, interactive, scale) {
 function renderPage() {
   const pg = st.pages[st.cur];
   if (!pg.free) fsel = -1;
+  $("#fpanel").hidden = true;
   adj.box = null; $("#adjust").hidden = true;
   drawPage($("#page"), pg, true, bigScreen() ? 1.7 : 1);
   renderVariants(pg);
   renderFitAll(pg);
   $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
   if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
-  $("#fr-exit").hidden = !pg.free || !pageHasPhotos(pg); $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
+   $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
   $("#pager-t").textContent = "דף " + (st.cur + 1) + " מתוך " + st.pages.length;
   const atFirst = st.cur === 0, atLast = st.cur === st.pages.length - 1;
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
@@ -583,8 +584,17 @@ function closeSheet() { $("#sheet").hidden = true; }
 function assign(slot, id) {
   const pg = st.pages[st.cur], old = pg.ids[slot];
   // אם התמונה כבר בדף אחר או במשבצת אחרת: מחליפים ביניהן, בלי כפילויות
-  st.pages.forEach(p => p.ids.forEach((x, i) => { if (x === id) { p.ids[i] = old || null; p.crops[i] = null; } }));
+  st.pages.forEach(p => p.ids.forEach((x, i) => { if (x === id) { p.ids[i] = old || null; p.crops[i] = null; if (p.free) p.free[i] = null; } }));
   pg.ids[slot] = id; pg.crops[slot] = null;
+  if (pg.free) {
+    const b = pg.free[slot];
+    if (b) {
+      const R = fR(), ar = arOf(id), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      let w = Math.min(b.w, 0.95), hh = w * R / ar;
+      if (hh > 0.95) { hh = 0.95; w = hh * ar / R; }
+      pg.free[slot] = { x: Math.max(0, Math.min(1 - w, cx - w / 2)), y: Math.max(0, Math.min(1 - hh, cy - hh / 2)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 };
+    }
+  }
   closeSheet(); renderAll();
 }
 $("#sheet-close").addEventListener("click", closeSheet);
@@ -1502,6 +1512,7 @@ function drawFree(page, pg, interactive) {
       ["tl", "tr", "bl", "br"].forEach(k => { const e = document.createElement("i"); e.className = "fh"; e.dataset.c = k; el.appendChild(e); });
       ["t", "b", "l", "r"].forEach(k => { const e = document.createElement("i"); e.className = "fs"; e.dataset.s = k; el.appendChild(e); });
       const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת התמונה"); x.textContent = "×"; el.appendChild(x);
+      const ed = document.createElement("i"); ed.className = "fe"; ed.setAttribute("aria-label", "עריכת התמונה"); ed.textContent = "✎"; el.appendChild(ed);
     }
     page.appendChild(el);
   });
@@ -1541,7 +1552,7 @@ function drawFree(page, pg, interactive) {
     if (!el) { select(-1); return; }
     let i = Number(el.dataset.i);
     if (i !== fsel) { select(i); i = fsel; }
-    if (e.target.classList.contains("fx")) return;
+    if (e.target.classList.contains("fx") || e.target.classList.contains("fe")) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pr = page.getBoundingClientRect(), b = { ...pg.free[i] }, T = e.target;
     if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; g = { i, mode: "pinch", d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, b0: b, pr }; }
@@ -1591,8 +1602,36 @@ function drawFree(page, pg, interactive) {
     const pg = pgNow(), i = Number(e.target.parentNode.dataset.i);
     pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
   });
-  $("#fr-exit").addEventListener("click", exitFree);
   $("#free-btn").addEventListener("click", enterFree);
+
+  /* חלון עריכה של התמונה הנבחרת, בתוך הדף. לא נוגע בפריסה */
+  const panel = $("#fpanel");
+  const closePanel = () => { panel.hidden = true; };
+  window.closeFreePanel = closePanel;
+  function syncPanel() { const pg = pgNow(); if (pg.free && pg.free[fsel]) $("#fp-size").value = pg.free[fsel].w; }
+  page.addEventListener("click", e => {
+    if (!e.target.classList.contains("fe")) return;
+    syncPanel(); panel.hidden = false;
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+  function sizeTo(w) { const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return; put(fsel, scaleAbout(b, w / b.w, 0.5, 0.5)); syncPanel(); queueSave(); }
+  $("#fp-size").addEventListener("input", e => sizeTo(Number(e.target.value)));
+  $("#fp-in").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) sizeTo(b.w * 1.15); });
+  $("#fp-out").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) sizeTo(b.w / 1.15); });
+  $("#fp-done").addEventListener("click", closePanel);
+  $("#fp-remove").addEventListener("click", () => {
+    const pg = pgNow(), i = fsel; if (i < 0) return;
+    pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
+  });
+  $("#fp-replace").addEventListener("click", () => { if (fsel < 0) return; openSheet(fsel); setSheetMode("pick"); });
+  $("#fp-reset").addEventListener("click", () => {
+    const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return;
+    const F = fFull(b, arOf(pg.ids[fsel])), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    let w = Math.min(F.fw, 1), hh = w * fR() / arOf(pg.ids[fsel]);
+    if (hh > 1) { hh = 1; w = hh * arOf(pg.ids[fsel]) / fR(); }
+    put(fsel, { x: Math.max(0, Math.min(1 - w, cx - w / 2)), y: Math.max(0, Math.min(1 - hh, cy - hh / 2)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 });
+    syncPanel(); queueSave();
+  });
 })();
 
 /* ---------- בחירת פריסה לדף ---------- */
