@@ -1012,7 +1012,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 /* ---------- התאמת תמונה: זום והזזה ---------- */
-const adj = { pg: null, i: 0, c: null, ptrs: new Map(), d0: 0, z0: 1, box: null, img: null, noTap: 0, moved: false };
+const adj = { pg: null, i: 0, c: null, ptrs: new Map(), d0: 0, z0: 1, box: null, img: null, noTap: 0, moved: false, dragging: false };
 function adjLive() { return adj.box && adj.box.isConnected; }
 function openAdjust() {
   const pg = st.pages[st.cur], i = st.sheetSlot, id = pg.ids[i];
@@ -1062,7 +1062,7 @@ function bindSlot(box) {
     if (adj.ptrs.size === 2) { const [a, b] = [...adj.ptrs.values()]; adj.d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; adj.z0 = adj.c.z; }
   });
   box.addEventListener("pointermove", e => {
-    const p = adj.ptrs.get(e.pointerId); if (!p || !adjLive()) return;
+    const p = adj.ptrs.get(e.pointerId); if (!p || !adjLive() || adj.dragging) return;
     if (adj.ptrs.size === 2) {
       adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const [a, b] = [...adj.ptrs.values()];
@@ -1260,6 +1260,67 @@ function renderTray() {
     addMany(st.cur, ids); pick.clear(); renderAll();
   });
   tray.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+/* ---------- הזזת תמונה בתוך הדף: גוררים תמונה למשבצת אחרת והן מתחלפות ----------
+   עכבר: גרירה רגילה. מגע: לחיצה ארוכה ואז גרירה (גרירה רגילה גוללת את המסך).
+   תמונה שנמצאת בעריכה: גרירה מזיזה אותה בתוך המשבצת, ולחיצה ארוכה מעבירה אותה למשבצת אחרת. */
+(function pageMove() {
+  const page = $("#page");
+  let g = null;
+  const slots = () => $$("#page .slot");
+  const clear = () => $$("#page .drop").forEach(x => x.classList.remove("drop"));
+  function begin(x, y) {
+    g.on = true; adj.dragging = true; adj.ptrs.clear();
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost";
+    ghost.style.backgroundImage = 'url("' + photoById(g.id).thumb + '")';
+    document.body.appendChild(ghost); g.ghost = ghost; place(x, y);
+    g.slot.classList.add("lifted");
+    if (navigator.vibrate) navigator.vibrate(15);
+  }
+  function over(x, y) { const el = document.elementFromPoint(x, y); return el && el.closest("#page .slot"); }
+  function place(x, y) {
+    g.ghost.style.left = x + "px"; g.ghost.style.top = y + "px";
+    clear(); const t = over(x, y); if (t && t !== g.slot) t.classList.add("drop");
+  }
+  function finish(x, y, drop) {
+    clearTimeout(g.timer);
+    if (g.on) {
+      const t = drop ? over(x, y) : null;
+      g.ghost.remove(); clear(); g.slot.classList.remove("lifted");
+      adj.noTap = Date.now() + 400; adj.dragging = false;
+      if (t && t !== g.slot) {
+        const j = slots().indexOf(t), pg = st.pages[st.cur], i = g.i;
+        if (j >= 0 && j < pg.n) {
+          [pg.ids[i], pg.ids[j]] = [pg.ids[j], pg.ids[i]];
+          [pg.crops[i], pg.crops[j]] = [pg.crops[j], pg.crops[i]];
+          renderAll();
+        }
+      }
+    }
+    g = null;
+  }
+  page.addEventListener("pointerdown", e => {
+    const slot = e.target.closest(".slot");
+    if (!slot || slot.classList.contains("empty") || e.target.classList.contains("hdl") || g) return;
+    const i = slots().indexOf(slot), pg = st.pages[st.cur];
+    if (i < 0 || !pg.ids[i]) return;
+    g = { i, id: pg.ids[i], x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, far: false, slot, editing: slot.classList.contains("editing"), mouse: e.pointerType === "mouse" };
+    g.timer = setTimeout(() => { if (g && !g.on) begin(g.x, g.y); }, 380);
+  });
+  window.addEventListener("pointermove", e => {
+    if (!g || e.pointerId !== g.pid) return;
+    if (g.on) { place(e.clientX, e.clientY); return; }
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) {
+      if (g.mouse && !g.editing) begin(e.clientX, e.clientY);       // עכבר: גרירה מיד
+      else { clearTimeout(g.timer); g.far = true; }                 // הזזה לפני שעברה החזקה: גלילה או הזזה בתוך המשבצת
+    }
+  });
+  window.addEventListener("pointerup", e => { if (g && e.pointerId === g.pid) finish(e.clientX, e.clientY, true); });
+  window.addEventListener("pointercancel", e => { if (g && e.pointerId === g.pid) finish(e.clientX, e.clientY, false); });
+  document.addEventListener("touchmove", e => { if (g && g.on) e.preventDefault(); }, { passive: false });
+  page.addEventListener("contextmenu", e => e.preventDefault());
 })();
 
 /* ---------- בחירת פריסה לדף ---------- */

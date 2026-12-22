@@ -332,3 +332,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .slot.editing .hdl[data-side="t"],.slot.editing .hdl[data-side="b"]{left:50%;height:9px;width:40px;transform:translateX(-50%)}
 .slot.editing .hdl[data-side="t"]{top:5px}.slot.editing .hdl[data-side="b"]{bottom:5px}
 .slot.editing img{pointer-events:none}
+
+.slot.lifted{opacity:.45}
+#page .slot:not(.empty){-webkit-touch-callout:none;user-select:none}
