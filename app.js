@@ -51,7 +51,7 @@ $$("[data-back]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 
 /* ---------- 1 · כניסה ---------- */
 // אין פרטים אישיים באתר: ההזמנה נשלחת באתר החנות, שם הלקוח כבר מזוהה
-$("#go-start").addEventListener("click", () => show("s-product"));
+
 
 /* ---------- 2 · מוצר ---------- */
 function syncShapeChips() {
@@ -369,7 +369,7 @@ function pageGeometry(pg) {
   if (pg.free) {
     ensureFree(pg);
     const f = v => +v.toFixed(5);
-    return { ratio: SHAPES[st.shape].ratio, slots: pg.ids.map((id, i) => id && pg.free[i] ? { x: f(pg.free[i].x), y: f(pg.free[i].y), w: f(pg.free[i].w), h: f(pg.free[i].h), src: [0, 0, 1, 1] } : null) };
+    return { ratio: SHAPES[st.shape].ratio, slots: pg.ids.map((id, i) => id && pg.free[i] ? { x: f(pg.free[i].x), y: f(pg.free[i].y), w: f(pg.free[i].w), h: f(pg.free[i].h), src: [+pg.free[i].cl.toFixed(5), +pg.free[i].ct.toFixed(5), +(1 - pg.free[i].cr).toFixed(5), +(1 - pg.free[i].cb).toFixed(5)] } : null) };
   }
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;visibility:hidden;pointer-events:none";
@@ -901,83 +901,123 @@ function goDone() {
 $("#again-share").addEventListener("click", () => {
   if (navigator.canShare && st.file && navigator.canShare({ files: [st.file] })) shareFile(); else saveFile();
 });
-$("#go-home").addEventListener("click", () => {
-  if (!confirm("להתחיל הזמנה חדשה? התמונות שנבחרו יימחקו מהאתר (לא מהגלריה).")) return;
-  st.photos.forEach(p => URL.revokeObjectURL(p.thumb));
-  clearDraft();
-  st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.token++;
-  st.calMode = "greg"; st.year = new Date().getFullYear() + 1; st.cal = Array(12).fill(null); st.cap = ""; st.frame = "none"; $("#cap").value = ""; $("#ccap").value = "";
-  grid.innerHTML = ""; updatePhotosUi(); show("s-welcome");
+$("#go-home").addEventListener("click", async () => {
+  await saveDraft();
+  resetAll(); show("s-welcome");
+  toast("העיצוב נשמר ב״העיצובים שלי״");
 });
 
 updatePhotosUi();
 show("s-welcome");
 
-/* ---------- שמירה אוטומטית של העבודה בטלפון (IndexedDB) ----------
-   כל שינוי נשמר לבד. כשהלקוחה חוזרת, האתר מציע להמשיך מהמקום שבו עצרה. */
-const DRAFT_VER = 1;
+/* ---------- עיצובים שמורים בטלפון (IndexedDB): כמה פרויקטים, אחד בכל פעם ----------
+   כל שינוי נשמר לבד לפרויקט הנוכחי. ב"העיצובים שלי" אפשר לפתוח, לשנות שם ולמחוק. */
+const PRODUCT_NAME = { album: "אלבום", calendar: "לוח שנה", single: "תמונה", collage: "קולאז׳" };
 let dbP = null;
 const idb = () => dbP || (dbP = new Promise((res, rej) => {
-  const r = indexedDB.open("ra-draft", 1);
-  r.onupgradeneeded = () => { r.result.createObjectStore("meta"); r.result.createObjectStore("photos", { keyPath: "id" }); };
+  const r = indexedDB.open("ra-projects", 1);
+  r.onupgradeneeded = () => {
+    r.result.createObjectStore("projects", { keyPath: "pid" });
+    r.result.createObjectStore("photos", { keyPath: ["pid", "id"] });
+  };
   r.onsuccess = () => res(r.result);
   r.onerror = () => rej(r.error);
 }));
 const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const txDone = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error); });
 let savedIds = new Set(), saveT = 0, curScreen = "s-welcome", draftOff = false;
+const defaultName = () => (PRODUCT_NAME[st.product] || "עיצוב") + " " + new Date().toLocaleDateString("he-IL", { day: "numeric", month: "numeric" });
 
 function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveDraft, 700); }
 async function saveDraft() {
   if (draftOff || (!st.photos.length && !st.pages.length)) return;
   try {
-    const db = await idb(), tx = db.transaction(["meta", "photos"], "readwrite");
-    const ph = tx.objectStore("photos");
+    const db = await idb();
+    if (!st.pid) { st.pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); savedIds = new Set(); }
+    const pid = st.pid;
+    if (!st.pnameCustom) st.pname = defaultName();
+    const tx = db.transaction(["projects", "photos"], "readwrite"), ph = tx.objectStore("photos");
     st.photos.forEach(p => {
       if (!savedIds.has(p.id) && p.thumbBlob) {
-        ph.put({ id: p.id, key: p.key, name: p.name, blob: p.blob, thumbBlob: p.thumbBlob, ar: p.ar });
+        ph.put({ pid, id: p.id, key: p.key, name: p.name, blob: p.blob, thumbBlob: p.thumbBlob, ar: p.ar });
         savedIds.add(p.id);
       }
     });
-    tx.objectStore("meta").put({
-      ver: DRAFT_VER, savedAt: Date.now(), screen: curScreen, nextId,
+    const live = new Set(st.photos.map(p => p.id));
+    [...savedIds].forEach(id => { if (!live.has(id)) { ph.delete([pid, id]); savedIds.delete(id); } });
+    const first = st.photos[0];
+    tx.objectStore("projects").put({
+      pid, name: st.pname, nameCustom: !!st.pnameCustom, product: st.product, savedAt: Date.now(), screen: curScreen,
+      nextId, count: st.photos.length, sent: !!st.sent, cover: first ? first.thumbBlob : null,
       state: {
         product: st.product, shape: st.shape, pages: st.pages, cur: st.cur, mode: st.mode, manual: st.manual,
         calMode: st.calMode, cal: st.cal, year: st.year, frame: st.frame, cap: st.cap,
         city: $("#cal-city").value, ids: st.photos.map(p => p.id), selected: st.photos.filter(p => p.selected).map(p => p.id),
       },
-    }, "draft");
+    });
+    await txDone(tx);
   } catch (e) { /* בלי שמירה האתר ממשיך לעבוד כרגיל */ }
 }
-async function clearDraft() {
-  clearTimeout(saveT); savedIds = new Set();
+async function listProjects() {
   try {
-    const db = await idb(), tx = db.transaction(["meta", "photos"], "readwrite");
-    tx.objectStore("meta").clear(); tx.objectStore("photos").clear();
+    const db = await idb();
+    const all = await reqP(db.transaction("projects").objectStore("projects").getAll());
+    return all.sort((x, y) => y.savedAt - x.savedAt);
+  } catch (e) { return []; }
+}
+async function deleteProject(pid) {
+  try {
+    const db = await idb(), tx = db.transaction(["projects", "photos"], "readwrite");
+    tx.objectStore("projects").delete(pid);
+    tx.objectStore("photos").delete(IDBKeyRange.bound([pid, 0], [pid, Infinity]));
+    await txDone(tx);
   } catch (e) {}
 }
-async function readDraft() {
+async function renameProject(pid, name) {
   try {
-    const db = await idb(), tx = db.transaction(["meta", "photos"], "readonly");
-    const meta = await reqP(tx.objectStore("meta").get("draft"));
-    if (!meta || meta.ver !== DRAFT_VER) return null;
-    const rows = await reqP(tx.objectStore("photos").getAll());
-    return { meta, rows };
-  } catch (e) { return null; }
+    const db = await idb(), tx = db.transaction("projects", "readwrite"), store = tx.objectStore("projects");
+    const p = await reqP(store.get(pid)); if (!p) return;
+    p.name = name; p.nameCustom = true; store.put(p); await txDone(tx);
+  } catch (e) {}
 }
-function restoreDraft(d) {
-  const { meta, rows } = d, S = meta.state, by = {}, sel = new Set(S.selected || []);
+function resetAll() {
+  clearTimeout(saveT);
+  st.photos.forEach(p => URL.revokeObjectURL(p.thumb));
+  st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.manual = false; st.token++;
+  st.pid = null; st.pname = ""; st.pnameCustom = false; st.sent = false; savedIds = new Set(); nextId = 1;
+  st.calMode = "greg"; st.year = new Date().getFullYear() + 1; st.cal = Array(12).fill(null); st.cap = ""; st.frame = "none";
+  $("#cap").value = ""; $("#ccap").value = ""; $("#cal-city").value = "";
+  $("[data-product=album]").click(); $("[data-shape=square]").click();
+  grid.innerHTML = ""; updatePhotosUi();
+}
+async function openProject(pid) {
+  try {
+    const db = await idb(), tx = db.transaction(["projects", "photos"]);
+    const p = await reqP(tx.objectStore("projects").get(pid));
+    if (!p) return;
+    const rows = await reqP(tx.objectStore("photos").getAll(IDBKeyRange.bound([pid, 0], [pid, Infinity])));
+    await saveDraft();
+    resetAll();
+    restoreProject(p, rows);
+  } catch (e) { toast("לא הצלחנו לפתוח את העיצוב"); }
+}
+function restoreProject(p, rows) {
+  const S = p.state, by = {}, sel = new Set(S.selected || []);
   rows.forEach(r => { by[r.id] = r; });
   st.photos = (S.ids || []).map(id => by[id]).filter(Boolean).map(r => ({
     id: r.id, key: r.key, name: r.name, blob: r.blob, thumbBlob: r.thumbBlob, ar: r.ar,
     thumb: URL.createObjectURL(r.thumbBlob), selected: sel.has(r.id),
   }));
-  savedIds = new Set(st.photos.map(p => p.id));
-  nextId = Math.max(meta.nextId || 1, ...st.photos.map(p => p.id + 1), 1);
+  savedIds = new Set(st.photos.map(x => x.id));
+  nextId = Math.max(p.nextId || 1, ...st.photos.map(x => x.id + 1), 1);
   ["product", "shape", "pages", "cur", "mode", "manual", "calMode", "cal", "year", "frame", "cap"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
+  st.pid = p.pid; st.pname = p.name; st.pnameCustom = !!p.nameCustom; st.sent = !!p.sent;
   $("#cal-city").value = S.city || ""; $("#cap").value = st.cap || ""; $("#ccap").value = st.cap || "";
+  $$("[data-product]").forEach(b => b.classList.toggle("sel", b.dataset.product === st.product));
+  $$("#shapes .shape").forEach(b => b.classList.toggle("sel", b.dataset.shape === st.shape));
   applyProduct(); renderGrid(); updatePhotosUi();
-  let scr = meta.screen;
-  if (["s-welcome", "s-send", "s-done"].includes(scr))
+  let scr = p.screen;
+  if (["s-welcome", "s-send", "s-done", "s-projects"].includes(scr))
     scr = st.product === "single" ? "s-single" : st.product === "calendar" ? "s-calendar" : st.pages.length ? "s-preview" : "s-photos";
   if (scr === "s-preview" && !st.pages.length) scr = "s-photos";
   if (scr === "s-single" && !pool().length) scr = "s-photos";
@@ -987,7 +1027,14 @@ function restoreDraft(d) {
   show(scr);
 }
 (function hookDraft() {
-  const _show = show; show = id => { _show(id); curScreen = id; queueSave(); };
+  const _show = show; show = id => {
+    _show(id);
+    if (id !== "s-projects") curScreen = id;
+    if (id === "s-done") st.sent = true;
+    if (id === "s-welcome") refreshProjectsBtn();
+    if (id === "s-projects") renderProjects();
+    queueSave();
+  };
   const _all = renderAll; renderAll = () => { _all(); queueSave(); };
   const _cal = renderCal; renderCal = () => { _cal(); queueSave(); };
   const _single = renderSingle; renderSingle = () => { _single(); queueSave(); };
@@ -995,14 +1042,66 @@ function restoreDraft(d) {
   $("#cal-city").addEventListener("change", queueSave);
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraft(); });
 })();
-(async function offerResume() {
-  const d = await readDraft();
-  if (!d || !(d.meta.state.ids || []).length) return;
-  const n = d.meta.state.ids.length, when = new Date(d.meta.savedAt).toLocaleDateString("he-IL", { day: "numeric", month: "long" });
-  $("#resume-t").textContent = "יש עיצוב שלא סיימתם (" + n + " תמונות, נשמר ב־" + when + ")";
-  $("#resume").hidden = false;
-  $("#resume-go").onclick = () => { $("#resume").hidden = true; restoreDraft(d); };
-  $("#resume-new").onclick = async () => { await clearDraft(); $("#resume").hidden = true; };
+
+async function refreshProjectsBtn() {
+  const n = (await listProjects()).length, b = $("#go-projects");
+  b.hidden = n === 0; b.textContent = "📁 העיצובים שלי (" + n + ")";
+}
+async function renderProjects() {
+  const box = $("#plist"); box.innerHTML = "";
+  await saveDraft();
+  const list = await listProjects();
+  if (!list.length) { box.innerHTML = '<p class="hint">עוד אין עיצובים שמורים.</p>'; return; }
+  list.forEach(p => {
+    const row = document.createElement("div"); row.className = "pcard" + (p.pid === st.pid ? " cur" : "");
+    const th = document.createElement("button"); th.className = "pthumb"; th.setAttribute("aria-label", "פתיחת " + p.name);
+    if (p.cover) { const im = document.createElement("img"); im.alt = ""; im.src = URL.createObjectURL(p.cover); th.appendChild(im); }
+    const info = document.createElement("button"); info.className = "pinfo";
+    const when = new Date(p.savedAt).toLocaleDateString("he-IL", { day: "numeric", month: "long" });
+    info.innerHTML = "<b></b><small></small>"; info.firstChild.textContent = p.name;
+    info.lastChild.textContent = (PRODUCT_NAME[p.product] || "") + " · " + p.count + " תמונות · " + when + (p.sent ? " · נשלח" : "");
+    const ren = document.createElement("button"); ren.className = "pact"; ren.textContent = "✎"; ren.setAttribute("aria-label", "שינוי שם");
+    const del = document.createElement("button"); del.className = "pact"; del.textContent = "🗑"; del.setAttribute("aria-label", "מחיקה");
+    th.addEventListener("click", () => openProject(p.pid)); info.addEventListener("click", () => openProject(p.pid));
+    ren.addEventListener("click", async () => {
+      const n = prompt("שם העיצוב", p.name); if (!n || !n.trim()) return;
+      if (p.pid === st.pid) { st.pname = n.trim(); st.pnameCustom = true; }
+      await renameProject(p.pid, n.trim()); renderProjects();
+    });
+    del.addEventListener("click", async () => {
+      if (!confirm("למחוק את \"" + p.name + "\"? התמונות המקוריות נשארות בגלריה.")) return;
+      if (p.pid === st.pid) resetAll();
+      await deleteProject(p.pid); renderProjects(); refreshProjectsBtn();
+    });
+    row.append(th, info, ren, del); box.appendChild(row);
+  });
+}
+async function newProject() {
+  await saveDraft();
+  if (st.pid || st.photos.length) { resetAll(); toast("העיצוב הקודם נשמר ב״העיצובים שלי״"); }
+  show("s-product");
+}
+$("#go-projects").addEventListener("click", () => show("s-projects"));
+$("#proj-new").addEventListener("click", newProject);
+$("#go-start").addEventListener("click", newProject);
+(async function migrateOldDraft() {
+  try {
+    const old = await new Promise((res, rej) => { const r = indexedDB.open("ra-draft"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    if (old.objectStoreNames.contains("meta") && old.objectStoreNames.contains("photos")) {
+      const tx = old.transaction(["meta", "photos"]);
+      const meta = await reqP(tx.objectStore("meta").get("draft")), rows = await reqP(tx.objectStore("photos").getAll());
+      if (meta && meta.state && (meta.state.ids || []).length) {
+        const pid = "old" + Date.now().toString(36), db = await idb(), t2 = db.transaction(["projects", "photos"], "readwrite");
+        rows.forEach(r => t2.objectStore("photos").put({ ...r, pid }));
+        const first = rows.find(r => r.id === meta.state.ids[0]);
+        t2.objectStore("projects").put({ pid, name: (PRODUCT_NAME[meta.state.product] || "עיצוב") + " (שמור קודם)", nameCustom: true, product: meta.state.product,
+          savedAt: meta.savedAt, screen: meta.screen, nextId: meta.nextId, count: meta.state.ids.length, sent: false, cover: first ? first.thumbBlob : null, state: meta.state });
+        await txDone(t2);
+      }
+    }
+    old.close(); indexedDB.deleteDatabase("ra-draft");
+  } catch (e) {}
+  refreshProjectsBtn();
 })();
 
 /* ---------- התקנה כאפליקציה ---------- */
@@ -1343,36 +1442,47 @@ function renderTray() {
   page.addEventListener("contextmenu", e => e.preventDefault());
 })();
 
-/* ---------- הזזה חופשית: כל תמונה היא אובייקט על הדף. גוררים, צובטים או גוררים את הפינה ----------
-   pg.free[i] = {x, y, w, h} כשבריות מהדף. היחס של התמונה נשמר, והסדר במערך הוא סדר השכבות. */
+/* ---------- הזזה חופשית: כל תמונה היא אובייקט על הדף ----------
+   pg.free[i] = {x, y, w, h, cl, ct, cr, cb}: מלבן התמונה הנראה (שבריות מהדף) וכמה נחתך מכל צד (שבריות מהתמונה).
+   פינות = שינוי גודל. אמצע צד = חיתוך. הסדר במערך הוא סדר השכבות. */
 let fsel = -1;
+const fR = () => SHAPES[st.shape].ratio;
+function fFull(b, ar) { const fw = b.w / (1 - b.cl - b.cr); return { fw, fh: fw * fR() / ar }; }
 function freeBox(pg, i, k) {
-  const R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]);
-  const w = Math.min(0.9, 0.46 + 0.05 * (k % 4), ar > 0 ? 0.9 * ar / R : 0.9), hh = w * R / ar;
-  return { x: Math.min(1 - w, 0.06 + 0.06 * (k % 5)), y: Math.min(1 - hh, 0.06 + 0.07 * (k % 5)), w, h: hh };
+  const R = fR(), ar = arOf(pg.ids[i]);
+  const w = Math.min(0.9, 0.46 + 0.05 * (k % 4), 0.9 * ar / R), hh = w * R / ar;
+  return { x: Math.min(1 - w, 0.06 + 0.06 * (k % 5)), y: Math.min(1 - hh, 0.06 + 0.07 * (k % 5)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 };
 }
 function ensureFree(pg) {
   if (!pg.free) pg.free = [];
   pg.free.length = pg.ids.length;
   let k = 0;
-  pg.ids.forEach((id, i) => { if (!id) pg.free[i] = null; else if (!pg.free[i]) pg.free[i] = freeBox(pg, i, k); k++; });
+  pg.ids.forEach((id, i) => {
+    if (!id) pg.free[i] = null;
+    else if (!pg.free[i]) pg.free[i] = freeBox(pg, i, k);
+    else { const b = pg.free[i]; b.cl = b.cl || 0; b.ct = b.ct || 0; b.cr = b.cr || 0; b.cb = b.cb || 0; }
+    k++;
+  });
 }
 function enterFree() {
-  const pg = st.pages[st.cur], R = SHAPES[st.shape].ratio;
-  const geo = pageGeometry(pg);
+  const pg = st.pages[st.cur], geo = pageGeometry(pg);
   pg.free = pg.ids.map((id, i) => {
     const sl = geo.slots[i]; if (!id || !sl) return null;
-    const ar = arOf(id), w = Math.min(sl.w, sl.h * ar / R), hh = w * R / ar;
-    return { x: sl.x + (sl.w - w) / 2, y: sl.y + (sl.h - hh) / 2, w, h: hh };
+    return { x: sl.x, y: sl.y, w: sl.w, h: sl.h, cl: sl.src[0], ct: sl.src[1], cr: 1 - sl.src[2], cb: 1 - sl.src[3] };
   });
   pg.smart = false; pg.crops = pg.crops.map(() => null); fsel = -1;
   renderAll();
 }
 function exitFree() {
   const pg = st.pages[st.cur];
-  pg.free = null; pg.smart = !st.manual; pg.v = 0; pg.crops = pg.ids.map(() => null);
+  pg.free = null; pg.smart = !st.manual; pg.v = 0;
   pg.ids = pg.ids.filter(Boolean); pg.n = pg.ids.length; pg.crops = pg.ids.map(() => null); fsel = -1;
   renderAll();
+}
+function applyFreeEl(el, b) {
+  el.style.left = b.x * 100 + "%"; el.style.top = b.y * 100 + "%"; el.style.width = b.w * 100 + "%"; el.style.height = b.h * 100 + "%";
+  const im = el.firstChild.firstChild, kx = 1 - b.cl - b.cr, ky = 1 - b.ct - b.cb;
+  im.style.left = -b.cl / kx * 100 + "%"; im.style.top = -b.ct / ky * 100 + "%"; im.style.width = 100 / kx + "%"; im.style.height = 100 / ky + "%";
 }
 function drawFree(page, pg, interactive) {
   ensureFree(pg);
@@ -1383,12 +1493,16 @@ function drawFree(page, pg, interactive) {
     const b = pg.free[i]; if (!id || !b) return;
     const el = document.createElement("div");
     el.className = "slot free" + (interactive && i === fsel ? " sel" : "");
-    el.dataset.i = i;
-    el.style.cssText = "position:absolute;left:" + b.x * 100 + "%;top:" + b.y * 100 + "%;width:" + b.w * 100 + "%;height:" + b.h * 100 + "%";
+    el.dataset.i = i; el.style.position = "absolute";
+    const clip = document.createElement("div"); clip.className = "fclip";
     const im = document.createElement("img"); im.alt = ""; im.src = photoById(id).thumb;
-    im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none";
-    el.appendChild(im);
-    if (interactive) { const hd = document.createElement("i"); hd.className = "fh"; el.appendChild(hd); const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת התמונה"); x.textContent = "×"; el.appendChild(x); }
+    clip.appendChild(im); el.appendChild(clip);
+    applyFreeEl(el, b);
+    if (interactive) {
+      ["tl", "tr", "bl", "br"].forEach(k => { const e = document.createElement("i"); e.className = "fh"; e.dataset.c = k; el.appendChild(e); });
+      ["t", "b", "l", "r"].forEach(k => { const e = document.createElement("i"); e.className = "fs"; e.dataset.s = k; el.appendChild(e); });
+      const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת התמונה"); x.textContent = "×"; el.appendChild(x);
+    }
     page.appendChild(el);
   });
   if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></div>';
@@ -1397,15 +1511,17 @@ function drawFree(page, pg, interactive) {
   const page = $("#page"), ptrs = new Map();
   let g = null;
   const pgNow = () => st.pages[st.cur];
-  const setBox = (i, b, el) => {
-    const pg = pgNow(), R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]);
-    let w = Math.max(0.08, Math.min(1, b.w)); let hh = w * R / ar;
-    if (hh > 1) { hh = 1; w = hh * ar / R; }
-    const x = Math.max(0, Math.min(1 - w, b.x)), y = Math.max(0, Math.min(1 - hh, b.y));
-    pg.free[i] = { x, y, w, h: hh };
-    el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.style.width = w * 100 + "%"; el.style.height = hh * 100 + "%";
-  };
   const elOf = i => $$(".slot.free", page).find(e => Number(e.dataset.i) === i);
+  const MIN = 0.07;
+  function put(i, b) { const pg = pgNow(); pg.free[i] = b; const el = elOf(i); if (el) applyFreeEl(el, b); }
+  /* מקטין או מגדיל את כל התמונה הנראית ב-k, סביב נקודה קבועה (ax, ay הם שבר מהמלבן הנראה) */
+  function scaleAbout(b0, k, ax, ay) {
+    const kmax = Math.min(ax < 1 ? (1 - b0.x) / (b0.w * (1 - ax)) : Infinity, ax > 0 ? (b0.x + b0.w) / (b0.w * ax) : Infinity,
+      ay < 1 ? (1 - b0.y) / (b0.h * (1 - ay)) : Infinity, ay > 0 ? (b0.y + b0.h) / (b0.h * ay) : Infinity);
+    k = Math.max(MIN / Math.min(b0.w, b0.h), Math.min(k, kmax));
+    const w = b0.w * k, hh = b0.h * k;
+    return { ...b0, x: b0.x + b0.w * ax - w * ax, y: b0.y + b0.h * ay - hh * ay, w, h: hh };
+  }
   function reindex() {
     const pg = pgNow(), nodes = $$(".slot.free", page); let n = 0;
     pg.ids.forEach((id, i) => { if (id && pg.free[i]) { if (nodes[n]) nodes[n].dataset.i = i; n++; } });
@@ -1415,7 +1531,7 @@ function drawFree(page, pg, interactive) {
     $$(".slot.free", page).forEach(e => e.classList.remove("sel"));
     if (i < 0) { fsel = -1; return; }
     const el = elOf(i);
-    [pg.ids, pg.crops, pg.free].forEach(a => a.push(a.splice(i, 1)[0]));   // לחזית
+    [pg.ids, pg.crops, pg.free].forEach(a => a.push(a.splice(i, 1)[0]));
     page.appendChild(el); reindex();
     fsel = pg.ids.length - 1; el.classList.add("sel");
   }
@@ -1426,46 +1542,50 @@ function drawFree(page, pg, interactive) {
     let i = Number(el.dataset.i);
     if (i !== fsel) { select(i); i = fsel; }
     if (e.target.classList.contains("fx")) return;
-    const hd = e.target.classList.contains("fh");
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const pr = page.getBoundingClientRect(), b = { ...pg.free[i] };
+    const pr = page.getBoundingClientRect(), b = { ...pg.free[i] }, T = e.target;
     if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; g = { i, mode: "pinch", d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, b0: b, pr }; }
-    else g = { i, mode: hd ? "size" : "move", x: e.clientX, y: e.clientY, b0: b, pr };
-    try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+    else if (T.classList.contains("fh")) g = { i, mode: "corner", c: T.dataset.c, x: e.clientX, y: e.clientY, b0: b, pr };
+    else if (T.classList.contains("fs")) g = { i, mode: "side", s: T.dataset.s, x: e.clientX, y: e.clientY, b0: b, pr };
+    else g = { i, mode: "move", x: e.clientX, y: e.clientY, b0: b, pr };
+    try { T.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
   });
   window.addEventListener("pointermove", e => {
     if (!g || !ptrs.has(e.pointerId)) return;
     const pg = pgNow(); if (!pg.free || !pg.free[g.i]) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const el = elOf(g.i); if (!el) return;
-    const R = SHAPES[st.shape].ratio;
+    const b0 = g.b0, i = g.i, dx = (e.clientX - g.x) / g.pr.width, dy = (e.clientY - g.y) / g.pr.height;
     if (g.mode === "pinch" && ptrs.size >= 2) {
-      const [p, q] = [...ptrs.values()], k = Math.hypot(p.x - q.x, p.y - q.y) / g.d0;
-      const w = g.b0.w * k, cx = g.b0.x + g.b0.w / 2, cy = g.b0.y + g.b0.h / 2, hh = w * R / arOf(pg.ids[g.i]);
-      setBox(g.i, { x: cx - w / 2, y: cy - hh / 2, w }, el);
+      const [p, q] = [...ptrs.values()];
+      put(i, scaleAbout(b0, Math.hypot(p.x - q.x, p.y - q.y) / g.d0, 0.5, 0.5));
     } else if (g.mode === "move") {
-      setBox(g.i, { ...g.b0, x: g.b0.x + (e.clientX - g.x) / g.pr.width, y: g.b0.y + (e.clientY - g.y) / g.pr.height }, el);
-    } else if (g.mode === "size") {
-      setBox(g.i, { ...g.b0, w: g.b0.w + (e.clientX - g.x) / g.pr.width }, el);
+      put(i, { ...b0, x: Math.max(0, Math.min(1 - b0.w, b0.x + dx)), y: Math.max(0, Math.min(1 - b0.h, b0.y + dy)) });
+    } else if (g.mode === "corner") {
+      const right = g.c[1] === "r", bottom = g.c[0] === "b";
+      const kx = (b0.w + (right ? dx : -dx)) / b0.w, ky = (b0.h + (bottom ? dy : -dy)) / b0.h;
+      const k = Math.abs(kx - 1) > Math.abs(ky - 1) ? kx : ky;
+      put(i, scaleAbout(b0, k, right ? 0 : 1, bottom ? 0 : 1));
+    } else if (g.mode === "side") {
+      const ar = arOf(pg.ids[i]), F = fFull(b0, ar), b = { ...b0 };
+      if (g.s === "l") { b.cl = Math.max(0, Math.min(0.93 - b0.cr, b0.cl + dx / F.fw, b0.cl + 1 / F.fw - 0)); b.cl = Math.max(b.cl, b0.cl - b0.x / F.fw); b.x = b0.x + (b.cl - b0.cl) * F.fw; }
+      if (g.s === "r") { b.cr = Math.max(0, Math.min(0.93 - b0.cl, b0.cr - dx / F.fw)); b.cr = Math.max(b.cr, 1 - b0.cl - (1 - b0.x) / F.fw); }
+      if (g.s === "t") { b.ct = Math.max(0, Math.min(0.93 - b0.cb, b0.ct + dy / F.fh)); b.ct = Math.max(b.ct, b0.ct - b0.y / F.fh); b.y = b0.y + (b.ct - b0.ct) * F.fh; }
+      if (g.s === "b") { b.cb = Math.max(0, Math.min(0.93 - b0.ct, b0.cb - dy / F.fh)); b.cb = Math.max(b.cb, 1 - b0.ct - (1 - b0.y) / F.fh); }
+      b.w = F.fw * (1 - b.cl - b.cr); b.h = F.fh * (1 - b.ct - b.cb);
+      put(i, b);
     }
   });
   const up = e => {
     if (!ptrs.delete(e.pointerId)) return;
-    if (g && ptrs.size === 1 && g.mode === "pinch") { const i = g.i, pg = pgNow(), p = [...ptrs.values()][0]; g = { i, mode: "move", x: p.x, y: p.y, b0: { ...pg.free[i] }, pr: page.getBoundingClientRect() }; }
+    if (g && ptrs.size === 1 && g.mode === "pinch") { const p = [...ptrs.values()][0], pg = pgNow(); g = { i: g.i, mode: "move", x: p.x, y: p.y, b0: { ...pg.free[g.i] }, pr: page.getBoundingClientRect() }; }
     else if (!ptrs.size) { g = null; queueSave(); }
   };
   window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
   page.addEventListener("wheel", e => {
-    const pg = pgNow(); if (!pg.free || fsel < 0) return;
-    e.preventDefault(); scale(e.deltaY < 0 ? 1.08 : 1 / 1.08);
+    const pg = pgNow(); if (!pg.free || fsel < 0 || !pg.free[fsel]) return;
+    e.preventDefault(); put(fsel, scaleAbout(pg.free[fsel], e.deltaY < 0 ? 1.08 : 1 / 1.08, 0.5, 0.5)); queueSave();
   }, { passive: false });
-  function scale(k) {
-    const pg = pgNow(), i = fsel; if (i < 0 || !pg.free || !pg.free[i]) return;
-    const b = pg.free[i], R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]), el = elOf(i), w = b.w * k;
-    setBox(i, { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - (w * R / ar) / 2, w }, el); queueSave();
-  }
-  // מחיקה: כפתור × על התמונה הנבחרת
   page.addEventListener("click", e => {
     if (!e.target.classList.contains("fx")) return;
     const pg = pgNow(), i = Number(e.target.parentNode.dataset.i);
