@@ -430,6 +430,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .toolrow .modeseg button{height:auto;font-size:14px;padding:0 4px;flex:1}
 .toolrow button.secondary{font-size:14px}
 
-.page[data-fw] .slot::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 var(--fw,2px) var(--fc,#fff);pointer-events:none;z-index:3;border-radius:inherit}
+.slot[data-fw]::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 var(--fw,2px) var(--fc,#fff);pointer-events:none;z-index:3;border-radius:inherit}
 .sw button.none{background:#fff;color:#8a7a88;font-size:16px;line-height:1}
 #fr-w{margin-top:2px}
+#fr-scope button{font-size:13px;padding:0 2px}

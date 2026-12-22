@@ -30,12 +30,24 @@ const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg,
 let tsel = -1, tselPage = -1;
 const FRAME_COLORS = ["#ffffff", "#000000", "#c9a227", "#561d52"];
 const FRAME_W = { 1: 0.004, 2: 0.009, 3: 0.016 };       // עובי המסגרת כשבר מרוחב הדף
+/* מסגרת של תמונה: pg.fr[i] (אם הוגדרה לתמונה הזו; false = בלי) אחרת pg.frame של הדף */
+const frameOf = (pg, i) => (pg.fr && pg.fr[i] != null) ? pg.fr[i] : pg.frame;
+function paintFrames(page, pg) {
+  const w = page.getBoundingClientRect().width || 350;
+  const slots = $$(".slot", page);
+  slots.forEach((n, k) => {
+    const i = n.dataset.i !== undefined ? Number(n.dataset.i) : k, f = n.classList.contains("empty") ? null : frameOf(pg, i);
+    if (f) { n.dataset.fw = FRAME_W[f.w] || FRAME_W[2]; n.style.setProperty("--fc", f.color); n.style.setProperty("--fw", w * (FRAME_W[f.w] || FRAME_W[2]) + "px"); }
+    else { n.removeAttribute("data-fw"); n.style.removeProperty("--fc"); n.style.removeProperty("--fw"); }
+  });
+}
 function fitTexts(page) {
   const w = page.getBoundingClientRect().width || 350;
-  if (page.dataset.fw) page.style.setProperty("--fw", (w * Number(page.dataset.fw)) + "px");
+  $$(".slot[data-fw]", page).forEach(n => n.style.setProperty("--fw", (w * Number(n.dataset.fw)) + "px"));
   $$(".ptext", page).forEach(n => { n.style.fontSize = (w * Number(n.dataset.size) / 100) + "px"; });
 }
 function drawTexts(page, pg, interactive) {
+  paintFrames(page, pg);
   (pg.texts || []).forEach((t, i) => {
     const n = document.createElement("div");
     n.className = "ptext" + (interactive && i === tsel ? " sel" : "");
@@ -485,8 +497,6 @@ function drawPage(page, pg, interactive, scale) {
   page.style.maxWidth = Math.round(sp.maxW * scale) + "px";
   page.style.aspectRatio = String(sp.ratio);
   page.style.background = bgCss(pg.bg);
-  if (pg.frame) { page.dataset.fw = FRAME_W[pg.frame.w] || FRAME_W[2]; page.style.setProperty("--fc", pg.frame.color); }
-  else { page.removeAttribute("data-fw"); page.style.removeProperty("--fc"); page.style.removeProperty("--fw"); }
   if (pg.free) { drawFree(page, pg, interactive); drawTexts(page, pg, interactive); return; }
   page.classList.remove("freepage");
   const smart = !!pg.smart && pg.n > 0;
@@ -873,7 +883,7 @@ async function buildOrder() {
     extra.layouts = full.map(pg => { if (pg.smart) return { slots: pg.n, smart: true, rows: smartRows(pg.ids.map(arOf), SHAPES[st.shape].ratio), direction: smartBest(pg.ids.map(arOf), SHAPES[st.shape].ratio).dir, aspects: pg.ids.map(id => +arOf(id).toFixed(3)) }; const L = layoutFor(pg.n, st.shape, pg.v || 0); return { slots: pg.n, variant: pg.v || 0, columns: L.cols, rows: L.rows, areas: L.areas }; });
     extra.geometry = full.map(pageGeometry);
     extra.texts = full.map(pageTexts);
-    extra.frames = full.map(pg => pg.frame ? { color: pg.frame.color, w: FRAME_W[pg.frame.w] || FRAME_W[2] } : null);
+    extra.frames = full.map(pg => pg.ids.map((id, i) => { const f = id && frameOf(pg, i); return f ? { color: f.color, w: FRAME_W[f.w] || FRAME_W[2] } : null; }));
     extra.backgrounds = full.map(pg => pg.bg ? (pg.bg.type === "gradient" ? { type: "gradient", color1: pg.bg.color1, color2: pg.bg.color2, angle: 90 } : { type: "color", color: pg.bg.color }) : null);
     extra.cropsInfo = full.map(pg => pg.ids.map((id, i) => id && pg.crops[i] ? { zoom: +pg.crops[i].z.toFixed(3), x: +pg.crops[i].fx.toFixed(3), y: +pg.crops[i].fy.toFixed(3), fit: !!pg.crops[i].fit, cut: [pg.crops[i].ct || 0, pg.crops[i].cb || 0, pg.crops[i].cl || 0, pg.crops[i].cr || 0].map(v => +v.toFixed(3)) } : null));
     st.sumLabel = "אלבום " + SHAPES[st.shape].label;
@@ -1811,22 +1821,43 @@ function drawFree(page, pg, interactive) {
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
   $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + FRAME_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע מסגרת"></button>').join("");
-  const frUi = () => { const f = pgNow().frame;
-    $$("#fr-colors button").forEach(b => b.classList.toggle("sel", (b.dataset.c || "") === (f ? f.color : "")));
-    $$("#fr-w button").forEach(b => b.classList.toggle("on", !!f && Number(b.dataset.w) === f.w)); };
-  const setFrame = f => { pgNow().frame = f; renderPage(); $("#bgpanel").hidden = false; frUi(); queueSave(); };
+  let frScope = "page";
+  const selIdx = () => { const pg = pgNow(); if (pg.free) return fsel; return adjLive() && adj.pg === pg && !$("#adjust").hidden ? adj.i : -1; };
+  const frCur = () => { const pg = pgNow(), i = frScope === "one" ? selIdx() : -1; return i >= 0 ? frameOf(pg, i) : pg.frame; };
+  const frUi = () => { const f = frCur();
+    $$("#fr-scope button").forEach(x => x.classList.toggle("on", x.dataset.s === frScope));
+    $$("#fr-colors button").forEach(x => x.classList.toggle("sel", (x.dataset.c || "") === (f ? f.color : "")));
+    $$("#fr-w button").forEach(x => x.classList.toggle("on", !!f && Number(x.dataset.w) === f.w)); };
+  const setFrame = f => {
+    const pg = pgNow();
+    if (frScope === "one") {
+      const i = selIdx(); if (i < 0) { toast("לחצו קודם על תמונה בדף"); return; }
+      if (!pg.fr) pg.fr = []; pg.fr[i] = f || false;
+    } else if (frScope === "all") {
+      st.pages.forEach(p => { p.frame = f; p.fr = null; });
+    } else { pg.frame = f; pg.fr = null; }
+    st.pages.forEach(p => { if (p === pg) paintFrames($("#page"), pg); });
+    if (frScope === "all") renderStripSafe();
+    frUi(); queueSave();
+  };
+  const renderStripSafe = () => { try { renderStrip(); } catch (_) {} };
+  $("#fr-scope").addEventListener("click", e => {
+    const x = e.target.closest("button"); if (!x) return;
+    if (x.dataset.s === "one" && selIdx() < 0) { toast("לחצו קודם על תמונה בדף"); return; }
+    frScope = x.dataset.s; frUi();
+  });
   $("#fr-colors").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    setFrame(b.dataset.c ? { color: b.dataset.c, w: (pgNow().frame || {}).w || 2 } : null);
+    const x = e.target.closest("button"); if (!x) return;
+    setFrame(x.dataset.c ? { color: x.dataset.c, w: (frCur() || {}).w || 2 } : null);
   });
   $("#fr-w").addEventListener("click", e => {
-    const b = e.target.closest("button"), f = pgNow().frame; if (!b) return;
-    setFrame({ color: f ? f.color : "#ffffff", w: Number(b.dataset.w) });
+    const x = e.target.closest("button"), f = frCur(); if (!x) return;
+    setFrame({ color: f ? f.color : "#ffffff", w: Number(x.dataset.w) });
   });
-  $("#bg-btn").addEventListener("click", frUi);
+  $("#bg-btn").addEventListener("click", () => { frScope = selIdx() >= 0 ? "one" : "page"; frUi(); });
   $("#bg-all").addEventListener("click", () => {
-    const bg = pgNow().bg ? JSON.parse(JSON.stringify(pgNow().bg)) : null, fr = pgNow().frame ? { ...pgNow().frame } : null;
-    st.pages.forEach(p => { p.bg = bg ? { ...bg } : null; p.frame = fr ? { ...fr } : null; }); renderAll(); toast("הרקע והמסגרת הוחלו על כל הדפים");
+    const bg = pgNow().bg ? JSON.parse(JSON.stringify(pgNow().bg)) : null;
+    st.pages.forEach(p => { p.bg = bg ? { ...bg } : null; }); renderAll(); toast("הרקע הוחל על כל הדפים");
   });
   $("#bg-done").addEventListener("click", () => { $("#bgpanel").hidden = true; });
 })();
