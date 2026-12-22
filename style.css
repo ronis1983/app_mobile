@@ -425,3 +425,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .strip button{position:relative;background:#f3eef5}
 .strip button.blank{position:relative}
 .page.mini .ptext{display:none}
+
+.toolrow .modeseg{flex:1.6;width:auto;height:48px;margin:0;align-items:stretch}
+.toolrow .modeseg button{height:auto;font-size:14px;padding:0 4px;flex:1}
+.toolrow button.secondary{font-size:14px}
