@@ -1324,7 +1324,7 @@ function locate(id) {
 function addToPage(pi, id, slot) {
   const pg = st.pages[pi], old = locate(id);
   if (old && old.p === pi && (slot === undefined || slot === old.i)) { st.cur = pi; return; }
-  if (pg.free && pg.manualFree && !st.manual) toAuto(pg);
+  if (pg.free && !st.manual) { toAuto(pg); toast("הדף סודר מחדש אוטומטית כי המצב הידני כבוי"); }
   if (pg.free) {
     if (old) { st.pages[old.p].ids[old.i] = null; st.pages[old.p].crops[old.i] = null; if (st.pages[old.p].free) st.pages[old.p].free[old.i] = null; }
     pg.ids.push(id); pg.crops.push(null); pg.free.push(null); pg.n = pg.ids.length;
