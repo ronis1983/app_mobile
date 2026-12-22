@@ -420,3 +420,8 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 
 .toolrow{align-items:stretch}
 .toolrow button{margin:0!important;height:48px;font-size:15px;white-space:nowrap;padding:0 6px}
+
+.strip button .page.mini{position:absolute;inset:0;margin:auto;width:calc(100% - 6px);max-height:calc(100% - 6px);padding:2px;gap:1px;border-radius:3px;box-shadow:none;pointer-events:none;overflow:hidden}
+.strip button{position:relative;background:#f3eef5}
+.strip button.blank{position:relative}
+.page.mini .ptext{display:none}

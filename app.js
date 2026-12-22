@@ -569,10 +569,11 @@ function renderStrip() {
     const b = document.createElement("button");
     b.className = (i === st.cur ? "cur " : "") + (pageHasPhotos(pg) ? "" : "blank");
     b.setAttribute("aria-label", "דף " + (i + 1));
-    const first = pg.ids.find(Boolean);
-    if (first) {
-      const im = document.createElement("img"); im.alt = ""; im.src = photoById(first).thumb;
-      b.appendChild(im);
+    if (pageHasPhotos(pg) || (pg.texts || []).length || pg.bg) {
+      const mini = document.createElement("div"); mini.className = "page mini";
+      b.appendChild(mini);
+      drawPage(mini, pg, false, 1);
+      mini.style.maxWidth = "none";
     } else b.textContent = i + 1;
     b.addEventListener("click", () => { st.cur = i; renderAll(); });
     s.appendChild(b);
