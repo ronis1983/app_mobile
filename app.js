@@ -955,7 +955,9 @@ async function shareFile() {
     return true;
   } catch (e) {
     if (e && e.name === "AbortError") return false;   // המשתמש ביטל
-    saveFile(); toast("השיתוף לא נתמך בדפדפן הזה, הקובץ נשמר בטלפון");
+    const why = (e && (e.name + ": " + (e.message || ""))) || "?";
+    alert("השיתוף נכשל (" + why + "). הקובץ יישמר בטלפון.");
+    saveFile();
     return true;
   }
 }
