@@ -364,6 +364,11 @@ function imgGeom(ar, bw, bh, c) {
 /* לכל תמונה בדף: האזור הנראה שלה בדף (ביחס לדף, 0-1) ואיזה חלק מהמקור נראה בו (ביחס לתמונה, 0-1).
    כך העורך בבית משחזר בדיוק מה שהלקוחה ראתה, כולל זום, הזזה וחיתוך מהצדדים */
 function pageGeometry(pg) {
+  if (pg.free) {
+    ensureFree(pg);
+    const f = v => +v.toFixed(5);
+    return { ratio: SHAPES[st.shape].ratio, slots: pg.ids.map((id, i) => id && pg.free[i] ? { x: f(pg.free[i].x), y: f(pg.free[i].y), w: f(pg.free[i].w), h: f(pg.free[i].h), src: [0, 0, 1, 1] } : null) };
+  }
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;visibility:hidden;pointer-events:none";
   const el = document.createElement("div"); el.className = "page"; host.appendChild(el);
@@ -417,6 +422,8 @@ function drawPage(page, pg, interactive, scale) {
   const L = layoutFor(pg.n, st.shape, pg.v || 0);
   page.style.maxWidth = Math.round(sp.maxW * scale) + "px";
   page.style.aspectRatio = String(sp.ratio);
+  if (pg.free) { drawFree(page, pg, interactive); return; }
+  page.classList.remove("freepage");
   const smart = !!pg.smart && pg.n > 0;
   const ars = pg.ids.map(arOf);
   const plan = smart ? smartBest(ars, sp.ratio) : null;
@@ -468,11 +475,14 @@ function drawPage(page, pg, interactive, scale) {
 
 function renderPage() {
   const pg = st.pages[st.cur];
+  if (!pg.free) fsel = -1;
   adj.box = null; $("#adjust").hidden = true;
   drawPage($("#page"), pg, true, bigScreen() ? 1.7 : 1);
   renderVariants(pg);
   renderFitAll(pg);
-  $("#layouts").hidden = pg.n === 0 && !st.manual;
+  $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
+  if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
+  $("#free-bar").hidden = !pg.free; $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
   $("#pager-t").textContent = "דף " + (st.cur + 1) + " מתוך " + st.pages.length;
   const atFirst = st.cur === 0, atLast = st.cur === st.pages.length - 1;
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
@@ -1305,7 +1315,7 @@ function renderTray() {
     const slot = e.target.closest(".slot");
     if (!slot || slot.classList.contains("empty") || e.target.classList.contains("hdl") || g) return;
     const i = slots().indexOf(slot), pg = st.pages[st.cur];
-    if (i < 0 || !pg.ids[i]) return;
+    if (pg.free || i < 0 || !pg.ids[i]) return;
     g = { i, id: pg.ids[i], x: e.clientX, y: e.clientY, pid: e.pointerId, on: false, far: false, slot, editing: slot.classList.contains("editing"), mouse: e.pointerType === "mouse" };
     g.timer = setTimeout(() => { if (g && !g.on) begin(g.x, g.y); }, 380);
   });
@@ -1321,6 +1331,138 @@ function renderTray() {
   window.addEventListener("pointercancel", e => { if (g && e.pointerId === g.pid) finish(e.clientX, e.clientY, false); });
   document.addEventListener("touchmove", e => { if (g && g.on) e.preventDefault(); }, { passive: false });
   page.addEventListener("contextmenu", e => e.preventDefault());
+})();
+
+/* ---------- הזזה חופשית: כל תמונה היא אובייקט על הדף. גוררים, צובטים או גוררים את הפינה ----------
+   pg.free[i] = {x, y, w, h} כשבריות מהדף. היחס של התמונה נשמר, והסדר במערך הוא סדר השכבות. */
+let fsel = -1;
+function freeBox(pg, i, k) {
+  const R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]);
+  const w = Math.min(0.9, 0.46 + 0.05 * (k % 4), ar > 0 ? 0.9 * ar / R : 0.9), hh = w * R / ar;
+  return { x: Math.min(1 - w, 0.06 + 0.06 * (k % 5)), y: Math.min(1 - hh, 0.06 + 0.07 * (k % 5)), w, h: hh };
+}
+function ensureFree(pg) {
+  if (!pg.free) pg.free = [];
+  pg.free.length = pg.ids.length;
+  let k = 0;
+  pg.ids.forEach((id, i) => { if (!id) pg.free[i] = null; else if (!pg.free[i]) pg.free[i] = freeBox(pg, i, k); k++; });
+}
+function enterFree() {
+  const pg = st.pages[st.cur], R = SHAPES[st.shape].ratio;
+  const geo = pageGeometry(pg);
+  pg.free = pg.ids.map((id, i) => {
+    const sl = geo.slots[i]; if (!id || !sl) return null;
+    const ar = arOf(id), w = Math.min(sl.w, sl.h * ar / R), hh = w * R / ar;
+    return { x: sl.x + (sl.w - w) / 2, y: sl.y + (sl.h - hh) / 2, w, h: hh };
+  });
+  pg.smart = false; pg.crops = pg.crops.map(() => null); fsel = -1;
+  renderAll();
+}
+function exitFree() {
+  const pg = st.pages[st.cur];
+  pg.free = null; pg.smart = !st.manual; pg.v = 0; pg.crops = pg.ids.map(() => null);
+  pg.ids = pg.ids.filter(Boolean); pg.n = pg.ids.length; pg.crops = pg.ids.map(() => null); fsel = -1;
+  renderAll();
+}
+function drawFree(page, pg, interactive) {
+  ensureFree(pg);
+  page.style.display = "block"; page.style.flexDirection = ""; page.style.gridTemplateColumns = ""; page.style.gridTemplateRows = ""; page.style.gridTemplateAreas = "";
+  page.classList.remove("tight"); page.classList.add("freepage");
+  page.innerHTML = "";
+  pg.ids.forEach((id, i) => {
+    const b = pg.free[i]; if (!id || !b) return;
+    const el = document.createElement("div");
+    el.className = "slot free" + (interactive && i === fsel ? " sel" : "");
+    el.dataset.i = i;
+    el.style.cssText = "position:absolute;left:" + b.x * 100 + "%;top:" + b.y * 100 + "%;width:" + b.w * 100 + "%;height:" + b.h * 100 + "%";
+    const im = document.createElement("img"); im.alt = ""; im.src = photoById(id).thumb;
+    im.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:fill;max-width:none";
+    el.appendChild(im);
+    if (interactive) { const hd = document.createElement("i"); hd.className = "fh"; el.appendChild(hd); }
+    page.appendChild(el);
+  });
+  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">אין תמונות בדף</div>';
+}
+(function freeGestures() {
+  const page = $("#page"), ptrs = new Map();
+  let g = null;
+  const pgNow = () => st.pages[st.cur];
+  const setBox = (i, b, el) => {
+    const pg = pgNow(), R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]);
+    let w = Math.max(0.08, Math.min(1, b.w)); let hh = w * R / ar;
+    if (hh > 1) { hh = 1; w = hh * ar / R; }
+    const x = Math.max(0, Math.min(1 - w, b.x)), y = Math.max(0, Math.min(1 - hh, b.y));
+    pg.free[i] = { x, y, w, h: hh };
+    el.style.left = x * 100 + "%"; el.style.top = y * 100 + "%"; el.style.width = w * 100 + "%"; el.style.height = hh * 100 + "%";
+  };
+  const elOf = i => $$(".slot.free", page).find(e => Number(e.dataset.i) === i);
+  function reindex() {
+    const pg = pgNow(), nodes = $$(".slot.free", page); let n = 0;
+    pg.ids.forEach((id, i) => { if (id && pg.free[i]) { if (nodes[n]) nodes[n].dataset.i = i; n++; } });
+  }
+  function select(i) {
+    const pg = pgNow();
+    $$(".slot.free", page).forEach(e => e.classList.remove("sel"));
+    if (i < 0) { fsel = -1; return; }
+    const el = elOf(i);
+    [pg.ids, pg.crops, pg.free].forEach(a => a.push(a.splice(i, 1)[0]));   // לחזית
+    page.appendChild(el); reindex();
+    fsel = pg.ids.length - 1; el.classList.add("sel");
+  }
+  page.addEventListener("pointerdown", e => {
+    const pg = pgNow(); if (!pg.free) return;
+    const el = e.target.closest(".slot.free");
+    if (!el) { select(-1); return; }
+    let i = Number(el.dataset.i);
+    if (i !== fsel) { select(i); i = fsel; }
+    const hd = e.target.classList.contains("fh");
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pr = page.getBoundingClientRect(), b = { ...pg.free[i] };
+    if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; g = { i, mode: "pinch", d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, b0: b, pr }; }
+    else g = { i, mode: hd ? "size" : "move", x: e.clientX, y: e.clientY, b0: b, pr };
+    try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+  window.addEventListener("pointermove", e => {
+    if (!g || !ptrs.has(e.pointerId)) return;
+    const pg = pgNow(); if (!pg.free || !pg.free[g.i]) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const el = elOf(g.i); if (!el) return;
+    const R = SHAPES[st.shape].ratio;
+    if (g.mode === "pinch" && ptrs.size >= 2) {
+      const [p, q] = [...ptrs.values()], k = Math.hypot(p.x - q.x, p.y - q.y) / g.d0;
+      const w = g.b0.w * k, cx = g.b0.x + g.b0.w / 2, cy = g.b0.y + g.b0.h / 2, hh = w * R / arOf(pg.ids[g.i]);
+      setBox(g.i, { x: cx - w / 2, y: cy - hh / 2, w }, el);
+    } else if (g.mode === "move") {
+      setBox(g.i, { ...g.b0, x: g.b0.x + (e.clientX - g.x) / g.pr.width, y: g.b0.y + (e.clientY - g.y) / g.pr.height }, el);
+    } else if (g.mode === "size") {
+      setBox(g.i, { ...g.b0, w: g.b0.w + (e.clientX - g.x) / g.pr.width }, el);
+    }
+  });
+  const up = e => {
+    if (!ptrs.delete(e.pointerId)) return;
+    if (g && ptrs.size === 1 && g.mode === "pinch") { const i = g.i, pg = pgNow(), p = [...ptrs.values()][0]; g = { i, mode: "move", x: p.x, y: p.y, b0: { ...pg.free[i] }, pr: page.getBoundingClientRect() }; }
+    else if (!ptrs.size) { g = null; queueSave(); }
+  };
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  page.addEventListener("wheel", e => {
+    const pg = pgNow(); if (!pg.free || fsel < 0) return;
+    e.preventDefault(); scale(e.deltaY < 0 ? 1.08 : 1 / 1.08);
+  }, { passive: false });
+  function scale(k) {
+    const pg = pgNow(), i = fsel; if (i < 0 || !pg.free || !pg.free[i]) return;
+    const b = pg.free[i], R = SHAPES[st.shape].ratio, ar = arOf(pg.ids[i]), el = elOf(i), w = b.w * k;
+    setBox(i, { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - (w * R / ar) / 2, w }, el); queueSave();
+  }
+  $("#fr-in").addEventListener("click", () => scale(1.15));
+  $("#fr-out").addEventListener("click", () => scale(1 / 1.15));
+  $("#fr-front").addEventListener("click", () => { if (fsel >= 0) { select(fsel); queueSave(); } else toast("בחרו תמונה בדף"); });
+  $("#fr-del").addEventListener("click", () => {
+    const pg = pgNow(); if (fsel < 0) { toast("בחרו תמונה בדף"); return; }
+    pg.ids.splice(fsel, 1); pg.crops.splice(fsel, 1); pg.free.splice(fsel, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
+  });
+  $("#fr-exit").addEventListener("click", exitFree);
+  $("#free-btn").addEventListener("click", enterFree);
 })();
 
 /* ---------- בחירת פריסה לדף ---------- */
