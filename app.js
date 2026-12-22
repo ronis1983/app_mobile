@@ -468,6 +468,7 @@ function drawPage(page, pg, interactive, scale) {
 
 function renderPage() {
   const pg = st.pages[st.cur];
+  adj.box = null; $("#adjust").hidden = true;
   drawPage($("#page"), pg, true, bigScreen() ? 1.7 : 1);
   renderVariants(pg);
   renderFitAll(pg);
@@ -1011,70 +1012,76 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 /* ---------- התאמת תמונה: זום והזזה ---------- */
-const adj = { pg: null, i: 0, c: null, ptrs: new Map(), d0: 0, z0: 1 };
+const adj = { pg: null, i: 0, c: null, ptrs: new Map(), d0: 0, z0: 1, box: null, img: null, noTap: 0, moved: false };
+function adjLive() { return adj.box && adj.box.isConnected; }
 function openAdjust() {
   const pg = st.pages[st.cur], i = st.sheetSlot, id = pg.ids[i];
   if (!id) return;
-  const slotEl = $$("#page .slot")[i], r = slotEl.getBoundingClientRect();
-  const maxW = Math.min(window.innerWidth - 40, bigScreen() ? 560 : 340), maxH = window.innerHeight - 260;
-  const k = Math.min(maxW / r.width, maxH / r.height);
-  const box = $("#adj-box");
-  box.style.width = Math.round(r.width * k) + "px"; box.style.height = Math.round(r.height * k) + "px";
-  const img = $("#adj-img"); img.src = photoById(id).thumb;
-  adj.pg = pg; adj.i = i; adj.c = { ...cropOf(pg, i) };
+  const box = $$("#page .slot")[i]; if (!box) return;
+  closeSheet();
+  $$("#page .slot.editing").forEach(x => { x.classList.remove("editing"); $$(".hdl", x).forEach(e => e.remove()); });
+  adj.pg = pg; adj.i = i; adj.c = { ...cropOf(pg, i) }; adj.box = box; adj.img = $("img", box); adj.ptrs.clear();
+  box.classList.add("editing");
+  ["t", "b", "l", "r"].forEach(side => { const e = document.createElement("i"); e.className = "hdl"; e.dataset.side = side; box.appendChild(e); bindHandle(e); });
+  bindSlot(box);
   $("#adj-zoom").value = adj.c.z;
-  syncFitBtn();
-  closeSheet(); $("#adjust").hidden = false;
-  placeImg(img, box, adj.c);
+  syncFitBtn(); placeHandles();
+  const p = $("#adjust"); p.hidden = false;
+  if (p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function adjCommit() {
+  const c = adj.c;
+  const edge = ["ct", "cb", "cl", "cr"].some(k => c[k] > 0), same = c.z === 1 && c.fx === .5 && c.fy === .5 && !c.fit && !edge;
+  adj.pg.crops[adj.i] = same || (c.auto && c.z === 1 && c.fx === .5 && c.fy === .5 && !edge) ? null : { z: c.z, fx: c.fx, fy: c.fy, fit: !!c.fit, ct: c.ct || 0, cb: c.cb || 0, cl: c.cl || 0, cr: c.cr || 0 };
 }
 function syncFitBtn() {
   $("#adj-fit").textContent = adj.c.fit ? "מילוי המסגרת (עם חיתוך)" : "כל התמונה, בלי חיתוך";
-  $("#adj-box").classList.toggle("fit", !!adj.c.fit);
+  if (adjLive()) adj.box.classList.toggle("fit", !!adj.c.fit && !adj.pg.smart);
 }
 $("#adj-fit").addEventListener("click", () => { adj.c.auto = false; adj.c.fit = !adj.c.fit; adj.c.z = 1; adj.c.fx = adj.c.fy = .5; syncFitBtn(); adjRefresh(); });
 function adjRefresh() {
-  const box = $("#adj-box"), r = box.getBoundingClientRect();
-  fitImg($("#adj-img"), r.width, r.height, adj.c);
-  $("#adj-zoom").value = adj.c.z; placeHandles();
+  if (!adjLive()) return;
+  const r = adj.box.getBoundingClientRect();
+  fitImg(adj.img, r.width, r.height, adj.c);
+  $("#adj-zoom").value = adj.c.z; placeHandles(); adjCommit();
 }
 function adjPan(dx, dy) {
-  const box = $("#adj-box"), img = $("#adj-img"), r = box.getBoundingClientRect();
+  if (!adjLive()) return;
+  const r = adj.box.getBoundingClientRect(), img = adj.img;
   const W = parseFloat(img.style.width), H = parseFloat(img.style.height);
   if (W > r.width) adj.c.fx = Math.min(1, Math.max(0, adj.c.fx - dx / (W - r.width)));
   if (H > r.height) adj.c.fy = Math.min(1, Math.max(0, adj.c.fy - dy / (H - r.height)));
   adjRefresh();
 }
 function adjZoom(z) { adj.c.z = Math.min(4, Math.max(0.3, z)); adjRefresh(); }
-const adjBox = $("#adj-box");
-adjBox.addEventListener("pointerdown", e => {
-  adjBox.setPointerCapture(e.pointerId);
-  adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (adj.ptrs.size === 2) { const [a, b] = [...adj.ptrs.values()]; adj.d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; adj.z0 = adj.c.z; }
-});
-adjBox.addEventListener("pointermove", e => {
-  const p = adj.ptrs.get(e.pointerId); if (!p) return;
-  if (adj.ptrs.size === 2) {
-    adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const [a, b] = [...adj.ptrs.values()];
-    adjZoom(adj.z0 * Math.hypot(a.x - b.x, a.y - b.y) / adj.d0);
-  } else {
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    adjPan(dx, dy);
-  }
-});
-["pointerup", "pointercancel"].forEach(t => adjBox.addEventListener(t, e => adj.ptrs.delete(e.pointerId)));
-adjBox.addEventListener("wheel", e => { e.preventDefault(); adjZoom(adj.c.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+function bindSlot(box) {
+  box.addEventListener("pointerdown", e => {
+    if (!box.classList.contains("editing") || e.target.classList.contains("hdl")) return;
+    try { box.setPointerCapture(e.pointerId); } catch (_) {}
+    adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); adj.moved = false;
+    if (adj.ptrs.size === 2) { const [a, b] = [...adj.ptrs.values()]; adj.d0 = Math.hypot(a.x - b.x, a.y - b.y) || 1; adj.z0 = adj.c.z; }
+  });
+  box.addEventListener("pointermove", e => {
+    const p = adj.ptrs.get(e.pointerId); if (!p || !adjLive()) return;
+    if (adj.ptrs.size === 2) {
+      adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const [a, b] = [...adj.ptrs.values()];
+      adjZoom(adj.z0 * Math.hypot(a.x - b.x, a.y - b.y) / adj.d0); adj.moved = true;
+    } else {
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0) adj.moved = true;
+      adj.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      adjPan(dx, dy);
+    }
+  });
+  ["pointerup", "pointercancel"].forEach(t => box.addEventListener(t, e => { adj.ptrs.delete(e.pointerId); if (adj.moved) adj.noTap = Date.now() + 350; }));
+  box.addEventListener("wheel", e => { if (!box.classList.contains("editing")) return; e.preventDefault(); adjZoom(adj.c.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+}
 $("#adj-in").addEventListener("click", () => adjZoom(adj.c.z * 1.15));
 $("#adj-out").addEventListener("click", () => adjZoom(adj.c.z / 1.15));
 $("#adj-zoom").addEventListener("input", e => adjZoom(Number(e.target.value)));
 $("#adj-reset").addEventListener("click", () => { adj.c = { ...(adj.pg.smart ? SMART_CROP : DEF_CROP) }; syncFitBtn(); adjRefresh(); });
-$("#adj-done").addEventListener("click", () => {
-  const c = adj.c;
-  const edge = ["ct","cb","cl","cr"].some(k => c[k] > 0), same = c.z === 1 && c.fx === .5 && c.fy === .5 && !c.fit && !edge;
-  adj.pg.crops[adj.i] = same || (c.auto && c.z === 1 && c.fx === .5 && c.fy === .5 && !edge) ? null : { z: c.z, fx: c.fx, fy: c.fy, fit: !!c.fit, ct: c.ct || 0, cb: c.cb || 0, cl: c.cl || 0, cr: c.cr || 0 };
-  $("#adjust").hidden = true; renderAll();
-});
+$("#adj-done").addEventListener("click", () => { adjCommit(); $("#adjust").hidden = true; renderAll(); });
 $("#sheet-adjust").addEventListener("click", openAdjust);
 
 /* ---------- תצוגת ספר במסך מלא ---------- */
@@ -1306,8 +1313,9 @@ function toast(msg) {
 function slotTap(i) {
   const pg = st.pages[st.cur];
   if (st.manual && hand) { addToPage(st.cur, hand, i); hand = null; renderAll(); return; }
+  if (Date.now() < adj.noTap) return;
   st.sheetSlot = i;
-  if (pg.ids[i]) openAdjust(); else openSheet(i);
+  if (pg.ids[i]) { if (adjLive() && adj.i === i && adj.pg === pg && !$("#adjust").hidden) return; openAdjust(); } else openSheet(i);
 }
 $("#adj-replace").addEventListener("click", () => {
   const i = adj.i; $("#adjust").hidden = true;
@@ -1321,7 +1329,7 @@ $("#adj-remove").addEventListener("click", () => {
 /* ---------- ידיות בארבעת הצדדים: גוררים צד פנימה והתמונה נחתכת רק מהצד הזה. שאר הצדדים והגודל לא משתנים */
 function placeHandles() {
   const c = adj.c;
-  $$("#adj-box .hdl").forEach(el => {
+  (adjLive() ? $$(".hdl", adj.box) : []).forEach(el => {
     const k = el.dataset.side;
     if (k === "t") el.style.top = (c.ct || 0) * 100 + "%";
     if (k === "b") el.style.bottom = (c.cb || 0) * 100 + "%";
@@ -1329,25 +1337,24 @@ function placeHandles() {
     if (k === "r") el.style.right = (c.cr || 0) * 100 + "%";
   });
 }
-(function setupHandles() {
-  let h = null;
+function bindHandle(el) {
   const KEY = { t: "ct", b: "cb", l: "cl", r: "cr" };
   const OPP = { t: "cb", b: "ct", l: "cr", r: "cl" };
-  $$("#adj-box .hdl").forEach(el => {
-    el.addEventListener("pointerdown", e => {
-      e.stopPropagation(); e.preventDefault();
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      const box = $("#adj-box").getBoundingClientRect();
-      h = { side: el.dataset.side, id: e.pointerId, x: e.clientX, y: e.clientY, bw: box.width, bh: box.height, v: adj.c[KEY[el.dataset.side]] || 0 };
-    });
-    el.addEventListener("pointermove", e => {
-      if (!h || e.pointerId !== h.id) return;
-      const dx = e.clientX - h.x, dy = e.clientY - h.y;
-      const d = h.side === "t" ? dy / h.bh : h.side === "b" ? -dy / h.bh : h.side === "l" ? dx / h.bw : -dx / h.bw;
-      const k = KEY[h.side], max = 0.9 - (adj.c[OPP[h.side]] || 0);
-      adj.c[k] = Math.min(max, Math.max(0, h.v + d)); adj.c.auto = false;
-      adjRefresh();
-    });
-    ["pointerup", "pointercancel"].forEach(t => el.addEventListener(t, () => { h = null; }));
+  let h = null;
+  el.addEventListener("pointerdown", e => {
+    e.stopPropagation(); e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    const box = adj.box.getBoundingClientRect();
+    h = { side: el.dataset.side, id: e.pointerId, x: e.clientX, y: e.clientY, bw: box.width, bh: box.height, v: adj.c[KEY[el.dataset.side]] || 0 };
   });
-})();
+  el.addEventListener("pointermove", e => {
+    if (!h || e.pointerId !== h.id) return;
+    const dx = e.clientX - h.x, dy = e.clientY - h.y;
+    const d = h.side === "t" ? dy / h.bh : h.side === "b" ? -dy / h.bh : h.side === "l" ? dx / h.bw : -dx / h.bw;
+    const k = KEY[h.side], max = 0.9 - (adj.c[OPP[h.side]] || 0);
+    adj.c[k] = Math.min(max, Math.max(0, h.v + d)); adj.c.auto = false;
+    adjRefresh(); adj.noTap = Date.now() + 350;
+  });
+  ["pointerup", "pointercancel"].forEach(t => el.addEventListener(t, () => { h = null; adj.noTap = Date.now() + 350; }));
+}
+

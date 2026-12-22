@@ -157,7 +157,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .cal-m b{font-size:14px;color:var(--pd)}
 
 .slot img{position:absolute}
-.adjust{position:absolute;inset:0;z-index:10;background:#2a1829;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.adjust{display:flex;flex-direction:column;gap:10px;margin:12px 0 4px;padding:12px;background:#fbf3fa;border:1.5px solid #e6cfe4;border-radius:18px;color:#3f1440}
 .adjust[hidden],.book[hidden]{display:none}
 .adj-box{position:relative;overflow:hidden;background:#000;border-radius:10px;touch-action:none;box-shadow:0 0 0 2px #fff}
 .adj-box img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
@@ -318,3 +318,17 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .zoomrow{display:flex;align-items:center;gap:10px;width:min(100%,420px)}
 .zoomrow input{flex:1}
 .zbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:#fff;font-size:26px;line-height:1;color:var(--p);flex:none}
+
+.adjust{position:static}
+.adjust .adj-hint{font-size:13px;font-weight:600;line-height:1.45;text-align:center}
+.adjust .zoomrow{width:100%}
+.adjust input[type=range]{accent-color:var(--p)}
+.adjust .row2{width:100%}
+.slot.editing{outline:3px solid var(--p);outline-offset:-3px;touch-action:none;cursor:grab;z-index:2}
+.slot.editing .hdl{position:absolute;z-index:4;background:#fff;border-radius:6px;box-shadow:0 0 0 1.5px rgba(42,24,41,.55);touch-action:none;cursor:grab}
+.slot.editing .hdl::after{content:"";position:absolute;inset:-6px}
+.slot.editing .hdl[data-side="r"],.slot.editing .hdl[data-side="l"]{top:50%;width:9px;height:40px;transform:translateY(-50%)}
+.slot.editing .hdl[data-side="r"]{right:5px}.slot.editing .hdl[data-side="l"]{left:5px}
+.slot.editing .hdl[data-side="t"],.slot.editing .hdl[data-side="b"]{left:50%;height:9px;width:40px;transform:translateX(-50%)}
+.slot.editing .hdl[data-side="t"]{top:5px}.slot.editing .hdl[data-side="b"]{bottom:5px}
+.slot.editing img{pointer-events:none}
