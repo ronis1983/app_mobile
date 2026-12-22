@@ -646,8 +646,8 @@ $("#sheet-replace").addEventListener("click", () => setSheetMode("pick"));
 function closeSheet() { $("#sheet").hidden = true; }
 function assign(slot, id) {
   const pg = st.pages[st.cur], old = pg.ids[slot];
-  // אם התמונה כבר בדף אחר או במשבצת אחרת: מחליפים ביניהן, בלי כפילויות
-  st.pages.forEach(p => p.ids.forEach((x, i) => { if (x === id) { p.ids[i] = old || null; p.crops[i] = null; if (p.free) p.free[i] = null; } }));
+  // אם התמונה כבר במשבצת אחרת באותו דף: מחליפים ביניהן. בדף אחר היא נשארת
+  [pg].forEach(p => p.ids.forEach((x, i) => { if (x === id) { p.ids[i] = old || null; p.crops[i] = null; if (p.free) p.free[i] = null; } }));
   pg.ids[slot] = id; pg.crops[slot] = null;
   if (pg.free) {
     const b = pg.free[slot];
@@ -1322,7 +1322,9 @@ function locate(id) {
 }
 /* מוסיף תמונה לדף pi. slot = משבצת מסוימת (אם נגררו עליה), אחרת הדף מתרחב או נפתח דף חדש */
 function addToPage(pi, id, slot) {
-  const pg = st.pages[pi], old = locate(id);
+  const pg = st.pages[pi];
+  // אותה תמונה יכולה להופיע בכמה דפים: מחפשים אותה רק בדף הזה, ובדפים אחרים היא נשארת
+  const i0 = pg.ids.indexOf(id), old = i0 >= 0 ? { p: pi, i: i0 } : null;
   if (old && old.p === pi && (slot === undefined || slot === old.i)) { st.cur = pi; return; }
   if (pg.free && !st.manual) { toAuto(pg); toast("הדף סודר מחדש אוטומטית כי המצב הידני כבוי"); }
   if (pg.free) {
