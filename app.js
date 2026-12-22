@@ -992,6 +992,20 @@ function restoreDraft(d) {
   $("#resume-new").onclick = async () => { await clearDraft(); $("#resume").hidden = true; };
 })();
 
+/* ---------- התקנה כאפליקציה ---------- */
+(function installUi() {
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (standalone) return;
+  let ev = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); ev = e; $("#install-btn").hidden = false; });
+  $("#install-btn").addEventListener("click", async () => {
+    if (!ev) return; ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; $("#install-btn").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("#install-btn").hidden = true; });
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) $("#ios-hint").hidden = false;
+})();
+
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }

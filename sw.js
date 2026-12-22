@@ -1,5 +1,5 @@
-const CACHE = "ra-mobile-29";
-const FILES = ["./", "index.html", "style.css", "app.js", "logo.png", "icon-192.png", "manifest.webmanifest"];
+const CACHE = "ra-mobile-30";
+const FILES = ["./", "index.html", "style.css", "app.js", "logo.png", "icon-192.png", "icon-512.png", "icon-maskable-192.png", "icon-maskable-512.png", "manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -311,3 +311,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 
 .resume{display:flex;flex-direction:column;gap:8px;background:#fbf3fa;border:1.5px solid #e6cfe4;border-radius:18px;padding:14px;margin-bottom:12px;text-align:center}
 .resume b{font-size:15px;color:#3f1440}
+
+.ios-hint{font-size:13px;line-height:1.5;color:#6b5a69;text-align:center;margin:6px 4px}
+#install-btn{margin-bottom:8px}
