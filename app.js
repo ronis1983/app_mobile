@@ -1558,7 +1558,7 @@ function drawFree(page, pg, interactive) {
     if (ptrs.size === 2) { const [p, q] = [...ptrs.values()]; g = { i, mode: "pinch", d0: Math.hypot(p.x - q.x, p.y - q.y) || 1, b0: b, pr }; }
     else if (T.classList.contains("fh")) g = { i, mode: "corner", c: T.dataset.c, x: e.clientX, y: e.clientY, b0: b, pr };
     else if (T.classList.contains("fs")) g = { i, mode: "side", s: T.dataset.s, x: e.clientX, y: e.clientY, b0: b, pr };
-    else g = { i, mode: "move", x: e.clientX, y: e.clientY, b0: b, pr };
+    else g = { i, mode: !$("#fpanel").hidden ? "pan" : "move", x: e.clientX, y: e.clientY, b0: b, pr };
     try { T.setPointerCapture(e.pointerId); } catch (_) {}
     e.preventDefault();
   });
@@ -1570,6 +1570,10 @@ function drawFree(page, pg, interactive) {
     if (g.mode === "pinch" && ptrs.size >= 2) {
       const [p, q] = [...ptrs.values()];
       put(i, scaleAbout(b0, Math.hypot(p.x - q.x, p.y - q.y) / g.d0, 0.5, 0.5));
+    } else if (g.mode === "pan") {
+      const sw = 1 - b0.cl - b0.cr, sh = 1 - b0.ct - b0.cb;
+      const x0 = Math.max(0, Math.min(1 - sw, b0.cl - dx / b0.w * sw)), y0 = Math.max(0, Math.min(1 - sh, b0.ct - dy / b0.h * sh));
+      put(i, { ...b0, cl: x0, cr: 1 - x0 - sw, ct: y0, cb: 1 - y0 - sh });
     } else if (g.mode === "move") {
       put(i, { ...b0, x: Math.max(0, Math.min(1 - b0.w, b0.x + dx)), y: Math.max(0, Math.min(1 - b0.h, b0.y + dy)) });
     } else if (g.mode === "corner") {
@@ -1608,21 +1612,32 @@ function drawFree(page, pg, interactive) {
   const panel = $("#fpanel");
   const closePanel = () => { panel.hidden = true; };
   window.closeFreePanel = closePanel;
-  function syncPanel() { const pg = pgNow(); if (pg.free && pg.free[fsel]) $("#fp-size").value = pg.free[fsel].w; }
+  /* זום: המסגרת נשארת, והתמונה בתוכה מתקרבת סביב מרכז החלק הנראה. הסרגל מ-1 (כל התמונה) עד פי 4 */
+  const srcW = b => 1 - b.cl - b.cr, srcH = b => 1 - b.ct - b.cb;
+  function zoomRange(b) { return Math.max(1, srcH(b) / srcW(b)); }
+  function syncPanel() {
+    const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return;
+    const lo = zoomRange(b), z = $("#fp-size");
+    z.min = lo; z.max = lo * 4; z.value = 1 / srcW(b);
+  }
+  function zoomTo(v) {
+    const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return;
+    const lo = zoomRange(b); v = Math.max(lo, Math.min(lo * 4, v));
+    const a = srcH(b) / srcW(b), cx = (b.cl + 1 - b.cr) / 2, cy = (b.ct + 1 - b.cb) / 2;
+    const w = 1 / v, hh = w * a;
+    const x0 = Math.max(0, Math.min(1 - w, cx - w / 2)), y0 = Math.max(0, Math.min(1 - hh, cy - hh / 2));
+    put(fsel, { ...b, cl: x0, cr: 1 - x0 - w, ct: y0, cb: 1 - y0 - hh });
+    $("#fp-size").value = v; queueSave();
+  }
   page.addEventListener("click", e => {
     if (!e.target.classList.contains("fe")) return;
     syncPanel(); panel.hidden = false;
     if (panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
-  function sizeTo(w) { const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return; put(fsel, scaleAbout(b, w / b.w, 0.5, 0.5)); syncPanel(); queueSave(); }
-  $("#fp-size").addEventListener("input", e => sizeTo(Number(e.target.value)));
-  $("#fp-in").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) sizeTo(b.w * 1.15); });
-  $("#fp-out").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) sizeTo(b.w / 1.15); });
+  $("#fp-size").addEventListener("input", e => zoomTo(Number(e.target.value)));
+  $("#fp-in").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) zoomTo(1 / srcW(b) * 1.15); });
+  $("#fp-out").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) zoomTo(1 / srcW(b) / 1.15); });
   $("#fp-done").addEventListener("click", closePanel);
-  $("#fp-remove").addEventListener("click", () => {
-    const pg = pgNow(), i = fsel; if (i < 0) return;
-    pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
-  });
   $("#fp-replace").addEventListener("click", () => { if (fsel < 0) return; openSheet(fsel); setSheetMode("pick"); });
   $("#fp-reset").addEventListener("click", () => {
     const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return;
