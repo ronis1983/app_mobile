@@ -575,7 +575,7 @@ function renderPage() {
   applyPn();
   $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
   if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
-   $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
+   $("#to-auto").hidden = !pg.free;
   $("#pager-t").textContent = "דף " + (st.cur + 1) + " מתוך " + st.pages.length;
   const atFirst = st.cur === 0, atLast = st.cur === st.pages.length - 1;
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
@@ -588,7 +588,7 @@ function renderPage() {
   const free = pool().length - usedIds().size;
   $("#swap-hint").textContent = pg.free ? (free > 0 ? free + " תמונות עוד לא בדף. לחצו על תמונה במגש כדי להוסיף אותה." : "כל התמונות בדף.") : free > 0
     ? free + " תמונות שבחרתם עוד לא נמצאות באף דף. גררו אותן מהמגש אל הדף."
-    : "לחצו על משבצת כדי להחליף או להסיר תמונה.";
+    : "לחצו על תמונה כדי להזיז אותה, לשנות את גודלה או לחתוך.";
 }
 
 function renderStrip() {
@@ -1707,6 +1707,7 @@ function drawFree(page, pg, interactive) {
     page.appendChild(el); reindex();
     fsel = pg.ids.length - 1; el.classList.add("sel");
   }
+  window.freeSelect = select;
   page.addEventListener("pointerdown", e => {
     const pg = pgNow(); if (!pg.free) return;
     const el = e.target.closest(".slot.free");
@@ -1767,7 +1768,7 @@ function drawFree(page, pg, interactive) {
     const pg = pgNow(), i = Number(e.target.parentNode.dataset.i);
     pg.ids.splice(i, 1); pg.crops.splice(i, 1); pg.free.splice(i, 1); pg.n = pg.ids.length; fsel = -1; renderAll();
   });
-  $("#free-btn").addEventListener("click", enterFree);
+  $("#to-auto").addEventListener("click", () => { toAuto(pgNow()); fsel = -1; renderAll(); toast("הדף סודר לפי תבנית"); });
 
   /* חלון עריכה של התמונה הנבחרת, בתוך הדף. לא נוגע בפריסה */
   const panel = $("#fpanel");
@@ -1984,7 +1985,9 @@ function slotTap(i) {
   if (st.manual && hand) { addToPage(st.cur, hand, i); hand = null; renderAll(); return; }
   if (Date.now() < adj.noTap) return;
   st.sheetSlot = i;
-  if (pg.ids[i]) { if (adjLive() && adj.i === i && adj.pg === pg && !$("#adjust").hidden) return; openAdjust(); } else openSheet(i);
+  if (pg.ids[i]) {            // עריכת תמונה היא תמיד חופשית: הדף עובר למצב חופשי והתמונה נבחרת
+    closePn(); enterFree(); window.freeSelect(i);
+  } else openSheet(i);
 }
 $("#adj-replace").addEventListener("click", () => {
   const i = adj.i; $("#adjust").hidden = true;
