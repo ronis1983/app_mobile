@@ -1299,11 +1299,6 @@ $("#go-start").addEventListener("click", newProject);
 })();
 
 /* ---------- התקנה כאפליקציה ---------- */
-const APP_VER = 98;      // להעלות יחד עם CACHE ב-sw.js
-(function showVer() {
-  const sa = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  $("#ver").textContent = "גרסה " + APP_VER + (sa ? " · מותקן" : " · בדפדפן");
-})();
 (function installUi() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (standalone) return;
