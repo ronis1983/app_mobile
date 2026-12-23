@@ -1302,14 +1302,19 @@ $("#go-start").addEventListener("click", newProject);
 (function installUi() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (standalone) return;
-  let ev = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); ev = e; $("#install-btn").hidden = false; });
-  $("#install-btn").addEventListener("click", async () => {
-    if (!ev) return; ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; $("#install-btn").hidden = true;
-  });
-  window.addEventListener("appinstalled", () => { $("#install-btn").hidden = true; });
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (ios) $("#ios-hint").hidden = false;
+  let ev = null;
+  const btn = $("#install-btn"), help = $("#install-help");
+  btn.hidden = false;                               // תמיד מוצג: אם הדפדפן לא מציע התקנה אוטומטית, מראים הוראות
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); ev = e; });
+  btn.addEventListener("click", async () => {
+    if (ev) { ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; return; }
+    help.innerHTML = ios
+      ? "באייפון (ב־Safari): לוחצים על כפתור השיתוף <b>⎙</b> ואז <b>״הוספה למסך הבית״</b>."
+      : "באנדרואיד (ב־Chrome): לוחצים על התפריט <b>⋮</b> ואז <b>״התקנת אפליקציה״</b> או <b>״הוספה למסך הבית״</b>.";
+    help.hidden = !help.hidden;
+  });
+  window.addEventListener("appinstalled", () => { btn.hidden = true; help.hidden = true; });
 })();
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
