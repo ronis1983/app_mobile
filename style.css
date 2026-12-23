@@ -524,3 +524,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .go-row{display:flex;gap:10px;align-items:stretch}
 .go-row .primary{flex:1.25 1 0;min-width:0;font-size:17px;white-space:nowrap}
 .go-row .secondary{flex:1 1 0;min-width:0;height:56px;margin-bottom:0;font-size:15px;white-space:nowrap}
+
+.go-row .secondary{flex:1 1 0;font-size:16px}
+.go-row .secondary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.go-row .secondary:disabled{opacity:.5}
