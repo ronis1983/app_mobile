@@ -125,6 +125,7 @@ function applyProduct() {
   $$("[data-product]").forEach(x => x.classList.toggle("sel", x.dataset.product === st.product));
   const single = st.product === "single", cal = st.product === "calendar", col = st.product === "collage";
   $("#shape-title").hidden = cal; $("#shapes").hidden = cal;
+  $("#cover-hint").hidden = st.product !== "album";
   $("#shape-title").textContent = single ? "צורת התמונה" : col ? "צורת הקולאז׳" : "צורת האלבום";
   $$(".only-album").forEach(x => { x.hidden = single; });
   $$(".only-single").forEach(x => { x.hidden = !(single || col); });
@@ -989,6 +990,7 @@ async function buildOrder() {
   st.orderNo = makeOrderNo(); st.builtAt = new Date();
 
   $("#sum-product").textContent = st.sumLabel;
+  $("#cover-note").hidden = st.product !== "album";
   $("#sum-detail").textContent = st.sumDetail;
   $("#send-sub").textContent = "מכינים את קובץ ההזמנה…";
   $("#prog-t").textContent = "מכינים את הקובץ";

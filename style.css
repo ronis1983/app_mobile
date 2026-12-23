@@ -492,3 +492,9 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 /* ---- דפדוף ---- */
 .book .flipper{transform-origin:100% 50%;z-index:6;pointer-events:none;box-shadow:-8px 0 24px rgba(0,0,0,.45);backface-visibility:hidden;will-change:transform}
 #book-snd{font-size:20px;min-width:44px}
+
+.cover-hint{margin:8px 2px 0;font-size:13px;color:var(--mut)}
+.cover-note{display:flex;flex-direction:column;gap:3px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#f6eef6;border:1px solid #e3cfe1;color:#561d52;font-size:14px;line-height:1.5}
+.cover-note b{font-size:15px}
+.cover-note span{color:#6b4a68}
+.cover-hint[hidden],.cover-note[hidden]{display:none}
