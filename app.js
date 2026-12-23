@@ -1415,43 +1415,12 @@ function renderBook() {
   $("#book-prev").style.opacity = bk === 0 ? .35 : 1;
   $("#book-next").style.opacity = bk >= spreadCount() - 1 ? .35 : 1;
 }
-/* צליל דפדוף: רעש נייר שמסונן ומסונתז בדפדפן (אין קובץ שמע, עובד גם בלי אינטרנט) */
-let actx = null, bookMuted = localStorage.getItem("ra-book-mute") === "1";
-function flipSound() {
-  if (bookMuted) return;
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === "suspended") actx.resume();
-    const sr = actx.sampleRate, dur = .8, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-    // 1) שקשוק נייר: הרבה קליקים זעירים וצפופים באמצע התנועה, בלי רעש רציף (רעש רציף נשמע כמו רכבת)
-    const t0 = .10, t1 = .52;
-    for (let i = Math.floor(t0 * sr); i < Math.floor(t1 * sr); i++) {
-      const t = (i / sr - t0) / (t1 - t0), env = Math.sin(Math.PI * t);                 // עולה ויורד
-      if (Math.random() < .018 * env + .002) {
-        const len = 6 + Math.floor(Math.random() * 40), amp = (.25 + Math.random() * .75) * (.4 + env * .6);
-        for (let k = 0; k < len && i + k < n; k++) d[i + k] += (Math.random() * 2 - 1) * amp * Math.pow(1 - k / len, 2);
-      }
-    }
-    // 2) נשיפה קלה של אוויר, רק גבוהה ודקה
-    for (let i = Math.floor(.12 * sr); i < Math.floor(.46 * sr); i++) {
-      const t = (i / sr - .12) / .34; d[i] += (Math.random() * 2 - 1) * .07 * Math.sin(Math.PI * t);
-    }
-    // 3) נחיתה רכה של הדף בסוף (נקישה עמומה קצרה)
-    const L = Math.floor(.05 * sr), st0 = Math.floor(.66 * sr);
-    for (let k = 0; k < L && st0 + k < n; k++) d[st0 + k] += (Math.random() * 2 - 1) * .55 * Math.pow(1 - k / L, 3);
-    const src = actx.createBufferSource(); src.buffer = buf;
-    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
-    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
-    const g = actx.createGain(); g.gain.value = .22;
-    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(actx.destination); src.start();
-  } catch (e) {}
-}
 let flipping = false;
 function bookGo(d) {
   const j = bk + d; if (j < 0 || j >= spreadCount() || flipping) return;
   const sp = $("#spread"), R = $("#bk-r"), L = $("#bk-l"), W = bkDim.W, H = bkDim.H;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { bk = j; renderBook(); return; }
-  flipping = true; flipSound();
+  flipping = true;
   const leaf = document.createElement("div"); leaf.className = "leaf";
   leaf.style.cssText = "width:" + W / 2 + "px;height:" + H + "px;" + (d > 0 ? "left:0;transform-origin:100% 50%" : "right:0;transform-origin:0% 50%");
   const front = (d > 0 ? L : R).cloneNode(true); front.removeAttribute("id");
@@ -1472,8 +1441,6 @@ function bookGo(d) {
 }
 $("#open-book").addEventListener("click", () => { bk = st.cur; $("#book").hidden = false; renderBook(); });
 $("#book-close").addEventListener("click", () => { $("#book").hidden = true; st.cur = bk; renderAll(); });
-$("#book-snd").addEventListener("click", () => { bookMuted = !bookMuted; localStorage.setItem("ra-book-mute", bookMuted ? "1" : "0"); $("#book-snd").textContent = bookMuted ? "🔇" : "🔊"; if (!bookMuted) flipSound(); });
-$("#book-snd").textContent = bookMuted ? "🔇" : "🔊";
 $("#book-prev").addEventListener("click", () => bookGo(-1));
 $("#book-next").addEventListener("click", () => bookGo(1));
 let bx = null;
