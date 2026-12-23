@@ -528,3 +528,13 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .go-row .secondary{flex:1 1 0;font-size:16px}
 .go-row .secondary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .go-row .secondary:disabled{opacity:.5}
+
+/* ---- חלון קופץ ---- */
+.pop{position:fixed;inset:0;z-index:60;background:rgba(30,12,32,.55);display:flex;align-items:center;justify-content:center;padding:24px}
+.pop[hidden]{display:none}
+.pop-box{position:relative;background:#fff;border-radius:20px;padding:26px 22px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px;align-items:center}
+.pop-ico{font-size:38px;line-height:1}
+.pop-box b{font-size:19px;color:var(--pd)}
+.pop-box p{margin:0 0 6px;font-size:15px;line-height:1.55;color:#4b4452}
+.pop-box .primary{height:50px;font-size:17px}
+.pop-x{position:absolute;top:8px;left:10px;width:36px;height:36px;border:0;background:none;font-size:26px;color:#8a8190;line-height:1}

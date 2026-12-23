@@ -714,7 +714,10 @@ $("#sheet-remove").addEventListener("click", () => {
   st.pages[st.cur].ids[st.sheetSlot] = null; st.pages[st.cur].crops[st.sheetSlot] = null; closeSheet(); renderAll();
 });
 
-$("#go-preview").addEventListener("click", () => { autoDesign(); renderAll(); show("s-preview"); });
+function coverPop() { if (st.product === "album") $("#cover-pop").hidden = false; }
+["#cover-pop-ok", "#cover-pop-x"].forEach(q => $(q).addEventListener("click", () => { $("#cover-pop").hidden = true; }));
+$("#cover-pop").addEventListener("click", e => { if (e.target.id === "cover-pop") $("#cover-pop").hidden = true; });
+$("#go-preview").addEventListener("click", () => { autoDesign(); renderAll(); show("s-preview"); coverPop(); });
 
 /* ---------- תמונה בודדת ---------- */
 const FRAME_CSS = { none: "none", black: "#1d1d1f", gold: "#c9a227", brand: "#561d52" };
@@ -807,7 +810,7 @@ $("#go-single").addEventListener("click", () => {
   if (st.product === "single") { renderSingle(); show("s-single"); }
   else { autoCal(); renderCal(); show("s-calendar"); }
 });
-$("#go-manual").addEventListener("click", () => { startManual(); renderAll(); show("s-preview"); });
+$("#go-manual").addEventListener("click", () => { startManual(); renderAll(); show("s-preview"); coverPop(); });
 $("#prev").addEventListener("click", () => { if (st.cur > 0) { st.cur--; renderAll(); } });
 $("#next").addEventListener("click", () => { if (st.cur < st.pages.length - 1) { st.cur++; renderAll(); } });
 function movePage(d) {
