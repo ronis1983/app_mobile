@@ -550,16 +550,29 @@ function drawPage(page, pg, interactive, scale) {
 }
 
 if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(en => fitTexts(en.target))); ro.observe($("#page")); ro.observe($("#book-page")); }
+/* ---------- סרגל הכלים התחתון: לוח אחד פתוח בכל פעם ---------- */
+let pn = "photos";
+const PN_PANELS = { photos: "#pn-photos", layout: "#pn-layout", bg: "#bgpanel", frame: "#frpanel" };
+function applyPn() {
+  Object.entries(PN_PANELS).forEach(([k, sel]) => { $(sel).hidden = pn !== k; });
+  $$("#dock button[data-pn]").forEach(b => b.classList.toggle("on", b.dataset.pn === pn));
+  if (pn) { $("#tpanel").hidden = true; }
+}
+function setPn(n) { pn = pn === n ? null : n; applyPn(); const p = pn && $(PN_PANELS[pn]); if (p && p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+function closePn() { pn = null; applyPn(); }
+$$("#dock button[data-pn]").forEach(b => b.addEventListener("click", () => setPn(b.dataset.pn)));
+
 function renderPage() {
   const pg = st.pages[st.cur];
   if (tselPage !== st.cur) { tsel = -1; tselPage = st.cur; }
-  $("#tpanel").hidden = true; $("#bgpanel").hidden = true;
+  $("#tpanel").hidden = true;
   if (!pg.free) fsel = -1;
   $("#fpanel").hidden = true;
   adj.box = null; $("#adjust").hidden = true;
   drawPage($("#page"), pg, true, bigScreen() ? 1.7 : 1);
   renderVariants(pg);
   renderFitAll(pg);
+  applyPn();
   $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
   if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
    $("#free-btn").hidden = !!pg.free || !pageHasPhotos(pg);
@@ -1287,6 +1300,7 @@ function openAdjust() {
   bindSlot(box);
   $("#adj-zoom").value = adj.c.z;
   syncFitBtn(); placeHandles();
+  if (pn === "photos" || pn === "layout") closePn();
   const p = $("#adjust"); p.hidden = false;
   if (p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -1810,7 +1824,7 @@ function drawFree(page, pg, interactive) {
   }
   function openPanel() {
     const t = cur(); if (!t) return;
-    $("#bgpanel").hidden = true;
+    closePn();
     $("#tp-text").value = t.t; $("#tp-font").value = t.font; $("#tp-size").value = t.size;
     $$("#tp-colors button").forEach(b => b.classList.toggle("sel", b.dataset.c === t.color));
     $("#tp-bold").classList.toggle("on", !!t.bold);
@@ -1874,10 +1888,6 @@ function drawFree(page, pg, interactive) {
   });
   // רקע
   const setBg = bg => { const pg = pgNow(); pg.bg = bg; page.style.background = bgCss(bg); queueSave(); };
-  $("#bg-btn").addEventListener("click", () => {
-    const p = $("#bgpanel"); p.hidden = !p.hidden; $("#tpanel").hidden = true;
-    if (!p.hidden && p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  });
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
   $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + FRAME_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע מסגרת"></button>').join("");
@@ -1912,12 +1922,13 @@ function drawFree(page, pg, interactive) {
   });
   $("#fr-w").addEventListener("input", e => { const f = frCur(); setFrame({ color: f ? f.color : "#ffffff", w: Number(e.target.value) }); });
   $("#fr-custom").addEventListener("input", e => { setFrame({ color: e.target.value, w: (frCur() || {}).w || 6 }); });
-  $("#bg-btn").addEventListener("click", () => { frScope = selIdx() >= 0 ? "one" : "page"; frUi(); });
+  $("#fr-btn").addEventListener("click", () => { frScope = selIdx() >= 0 ? "one" : "page"; frUi(); });
   $("#bg-all").addEventListener("click", () => {
     const bg = pgNow().bg ? JSON.parse(JSON.stringify(pgNow().bg)) : null;
     st.pages.forEach(p => { p.bg = bg ? { ...bg } : null; }); renderAll(); toast("הרקע הוחל על כל הדפים");
   });
-  $("#bg-done").addEventListener("click", () => { $("#bgpanel").hidden = true; });
+  $("#bg-done").addEventListener("click", closePn);
+  $("#fr-done").addEventListener("click", closePn);
 })();
 
 /* ---------- בחירת פריסה לדף ---------- */
