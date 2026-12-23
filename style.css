@@ -546,3 +546,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .spread .leaf .backface .bk{width:auto;height:auto}
 
 .ver{margin:0 0 4px;text-align:center;font-size:11px;color:#a89aa6}
+/* ---- שורת הדפים: דפים רחבים (פריסה), וכפתור ＋ שנשאר צמוד לקצה גם כשיש הרבה דפים ---- */
+.strip button:not(.add) .th{height:auto;width:92px;max-width:none}
+.strip button.add{position:sticky;left:0;z-index:3;box-shadow:0 0 0 8px var(--bg,#faf8fb)}
