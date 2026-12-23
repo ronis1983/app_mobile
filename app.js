@@ -1422,21 +1422,28 @@ function flipSound() {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === "suspended") actx.resume();
-    const sr = actx.sampleRate, dur = .4, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) {
-      const t = i / n;
-      const env = Math.pow(Math.sin(Math.min(1, t * 1.6) * Math.PI / 2), 2) * Math.pow(1 - t, 1.6);   // פתיחה מהירה ודעיכה
-      d[i] = (Math.random() * 2 - 1) * env;
+    const sr = actx.sampleRate, dur = .8, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    // 1) שקשוק נייר: הרבה קליקים זעירים וצפופים באמצע התנועה, בלי רעש רציף (רעש רציף נשמע כמו רכבת)
+    const t0 = .10, t1 = .52;
+    for (let i = Math.floor(t0 * sr); i < Math.floor(t1 * sr); i++) {
+      const t = (i / sr - t0) / (t1 - t0), env = Math.sin(Math.PI * t);                 // עולה ויורד
+      if (Math.random() < .018 * env + .002) {
+        const len = 6 + Math.floor(Math.random() * 40), amp = (.25 + Math.random() * .75) * (.4 + env * .6);
+        for (let k = 0; k < len && i + k < n; k++) d[i + k] += (Math.random() * 2 - 1) * amp * Math.pow(1 - k / len, 2);
+      }
     }
-    for (let k = 0; k < 4; k++) {                                   // קליקים קצרים כמו חריקת נייר
-      const at = Math.floor(n * (.05 + Math.random() * .6)), len = 40 + Math.floor(Math.random() * 120);
-      for (let i = 0; i < len && at + i < n; i++) d[at + i] += (Math.random() * 2 - 1) * .35 * (1 - i / len);
+    // 2) נשיפה קלה של אוויר, רק גבוהה ודקה
+    for (let i = Math.floor(.12 * sr); i < Math.floor(.46 * sr); i++) {
+      const t = (i / sr - .12) / .34; d[i] += (Math.random() * 2 - 1) * .07 * Math.sin(Math.PI * t);
     }
+    // 3) נחיתה רכה של הדף בסוף (נקישה עמומה קצרה)
+    const L = Math.floor(.05 * sr), st0 = Math.floor(.66 * sr);
+    for (let k = 0; k < L && st0 + k < n; k++) d[st0 + k] += (Math.random() * 2 - 1) * .55 * Math.pow(1 - k / L, 3);
     const src = actx.createBufferSource(); src.buffer = buf;
-    const bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = .8;
-    bp.frequency.setValueAtTime(1500, actx.currentTime); bp.frequency.exponentialRampToValueAtTime(3000, actx.currentTime + dur);
-    const g = actx.createGain(); g.gain.value = .07;
-    src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start();
+    const hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+    const lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+    const g = actx.createGain(); g.gain.value = .22;
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(actx.destination); src.start();
   } catch (e) {}
 }
 let flipping = false;
