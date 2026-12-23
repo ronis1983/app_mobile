@@ -607,22 +607,27 @@ function renderPage() {
 
 function renderStrip() {
   const s = $("#strip"); s.innerHTML = "";
+  s.style.setProperty("--r", String(SHAPES[st.shape].ratio));
   st.pages.forEach((pg, i) => {
     const b = document.createElement("button");
     b.className = (i === st.cur ? "cur " : "") + (pageHasPhotos(pg) ? "" : "blank");
     b.setAttribute("aria-label", "דף " + (i + 1));
+    const th = document.createElement("span"); th.className = "th";
     if (pageHasPhotos(pg) || (pg.texts || []).length || pg.bg) {
       const mini = document.createElement("div"); mini.className = "page mini";
-      b.appendChild(mini);
+      th.appendChild(mini);
       drawPage(mini, pg, false, 1);
       mini.style.maxWidth = "none";
-    } else b.textContent = i + 1;
+    }
+    b.appendChild(th);
+    const num = document.createElement("span"); num.className = "num"; num.textContent = i + 1;
+    b.appendChild(num);
     b.addEventListener("click", () => { st.cur = i; renderAll(); });
     s.appendChild(b);
   });
   const add = document.createElement("button");
   add.className = "add"; add.setAttribute("aria-label", "הוספת דף");
-  add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>דף חדש</span>';
+  add.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   add.addEventListener("click", () => {
     st.pages.push(st.manual ? freePage() : emptyPage(0)); st.pages[st.pages.length - 1].smart = !st.manual;
     st.cur = st.pages.length - 1; renderAll();

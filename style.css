@@ -470,3 +470,22 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .page{isolation:isolate}
 @font-face{font-family:"RA Gveret";src:url(fonts/GveretLevin-Regular.ttf);font-display:swap}
 @font-face{font-family:"RA Playpen";src:url(fonts/PlaypenSansHebrew-Regular.ttf);font-display:swap}
+
+/* ---- סרגל דפים: דפים גדולים עם מספר ---- */
+.strip{align-items:flex-start;gap:10px;padding:6px 4px 4px}
+.strip button:not(.add){flex:0 0 auto;width:auto;height:auto;background:none;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:visible}
+.strip button:not(.add) .th{position:relative;display:block;height:62px;aspect-ratio:var(--r,1);max-width:124px;background:#fff;border-radius:4px;box-shadow:0 2px 7px rgba(63,20,64,.22),0 0 0 1px #e3dce6;overflow:hidden}
+.strip button.blank .th{background:#faf6fb;box-shadow:none;border:1.5px dashed #cbb9c9}
+.strip button .page.mini{width:100%;max-height:100%;inset:0;margin:0;border-radius:0;padding:2px}
+.strip button .num{min-width:22px;height:22px;line-height:22px;border-radius:11px;font-size:13px;font-weight:700;color:#6b6571;background:#eee9f0;padding:0 6px}
+.strip button.cur{box-shadow:none}
+.strip button.cur .th{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--p)}
+.strip button.cur .num{background:var(--p);color:#fff}
+.strip button.add{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:50%;border:1.5px solid var(--p);background:#fff;color:var(--p);align-self:flex-start;margin-top:11px}
+.strip button.add span{display:none}
+.strip button.drop .th{outline:3px solid var(--p);outline-offset:-3px}
+/* ---- קווי עזר בדף העריכה: חצי ס"מ מכל צד + אמצע ---- */
+#page:not([data-cframe])::before,#page[data-cframe=none]::before{content:'';position:absolute;inset:2.5%;border:1px dashed rgba(86,29,82,.55);pointer-events:none;z-index:30;border-radius:2px}
+#page:not([data-cframe])::after,#page[data-cframe=none]::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:30;
+  background:repeating-linear-gradient(to bottom,rgba(86,29,82,.55) 0 5px,transparent 5px 10px) 50% 0/1px 100% no-repeat,
+             repeating-linear-gradient(to right,rgba(86,29,82,.55) 0 5px,transparent 5px 10px) 0 50%/100% 1px no-repeat}
