@@ -1396,20 +1396,20 @@ function flipSound() {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === "suspended") actx.resume();
-    const sr = actx.sampleRate, dur = .55, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    const sr = actx.sampleRate, dur = .4, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) {
       const t = i / n;
       const env = Math.pow(Math.sin(Math.min(1, t * 1.6) * Math.PI / 2), 2) * Math.pow(1 - t, 1.6);   // פתיחה מהירה ודעיכה
       d[i] = (Math.random() * 2 - 1) * env;
     }
-    for (let k = 0; k < 7; k++) {                                   // קליקים קצרים כמו חריקת נייר
+    for (let k = 0; k < 4; k++) {                                   // קליקים קצרים כמו חריקת נייר
       const at = Math.floor(n * (.05 + Math.random() * .6)), len = 40 + Math.floor(Math.random() * 120);
-      for (let i = 0; i < len && at + i < n; i++) d[at + i] += (Math.random() * 2 - 1) * .9 * (1 - i / len);
+      for (let i = 0; i < len && at + i < n; i++) d[at + i] += (Math.random() * 2 - 1) * .35 * (1 - i / len);
     }
     const src = actx.createBufferSource(); src.buffer = buf;
     const bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = .8;
-    bp.frequency.setValueAtTime(1200, actx.currentTime); bp.frequency.exponentialRampToValueAtTime(4200, actx.currentTime + dur);
-    const g = actx.createGain(); g.gain.value = .5;
+    bp.frequency.setValueAtTime(1500, actx.currentTime); bp.frequency.exponentialRampToValueAtTime(3000, actx.currentTime + dur);
+    const g = actx.createGain(); g.gain.value = .07;
     src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start();
   } catch (e) {}
 }
