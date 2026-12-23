@@ -184,6 +184,7 @@ function addThumb(p) {
 }
 
 $("#add-photos").addEventListener("click", () => $("#file").click());
+$("#tray-add").addEventListener("click", () => $("#file").click());
 $("#sel-all").addEventListener("click", () => {
   const all = st.photos.every(p => p.selected);
   st.photos.forEach(p => p.selected = !all);
@@ -243,6 +244,7 @@ $("#file").addEventListener("change", async e => {
   }
   busy.hidden = true;
   enforceLimits();
+  if ($("#s-preview").classList.contains("active")) { renderTray(); renderPage(); toast("התמונות נוספו למגש. גררו או לחצו עליהן כדי להוסיף לדף"); }
   if (failed) alert(failed + " תמונות לא הצלחנו לקרוא ודילגנו עליהן.");
 });
 
