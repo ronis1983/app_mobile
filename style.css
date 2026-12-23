@@ -538,3 +538,9 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .pop-box p{margin:0 0 6px;font-size:15px;line-height:1.55;color:#4b4452}
 .pop-box .primary{height:50px;font-size:17px}
 .pop-x{position:absolute;top:8px;left:10px;width:36px;height:36px;border:0;background:none;font-size:26px;color:#8a8190;line-height:1}
+
+/* ---- דף = פריסה של שני עמודים ---- */
+.spread .half{position:absolute;top:0;overflow:hidden;background:#fff;margin:0}
+.spread .half .page.bk{position:absolute;top:0}
+.spread .leaf .face,.spread .leaf .backface{border-radius:0}
+.spread .leaf .backface .bk{width:auto;height:auto}

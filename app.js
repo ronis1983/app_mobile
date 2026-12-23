@@ -564,7 +564,7 @@ function drawPage(page, pg, interactive, scale) {
   drawTexts(page, pg, interactive);
 }
 
-if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(en => fitTexts(en.target))); ro.observe($("#page")); ro.observe($("#bk-r")); ro.observe($("#bk-l")); }
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(en => fitTexts(en.target))); ro.observe($("#page"));  }
 /* ---------- סרגל הכלים התחתון: לוח אחד פתוח בכל פעם ---------- */
 let pn = "photos";
 const PN_PANELS = { photos: "#pn-photos", layout: "#pn-layout", bg: "#bgpanel", frame: "#frpanel" };
@@ -1383,37 +1383,37 @@ $("#adj-done").addEventListener("click", () => { adjCommit(); $("#adjust").hidde
 $("#sheet-adjust").addEventListener("click", openAdjust);
 
 /* ---------- תצוגת ספר במסך מלא: ספר פתוח, שני דפים (הדף הראשון מימין, כמו בתוכנה) ---------- */
-let bk = 0;                                   // מספר הפריסה (שני דפים)
-const spreadCount = () => Math.max(1, Math.ceil(st.pages.length / 2));
+let bk = 0;                                   // הדף המוצג (כל דף = פריסה שלמה של שני עמודים)
+const spreadCount = () => Math.max(1, st.pages.length);
 let bkDim = { W: 0, H: 0 };
-function renderHalf(el, pg, face) {
+/* חצי הפריסה: חלון חתוך שבתוכו הדף המלא (side "l" = החצי השמאלי, "r" = הימני) */
+function renderHalf(el, pg, side, face) {
   const keep = face ? " face" + (el.classList.contains("backface") ? " backface" : "") : "";
-  el.innerHTML = ""; el.className = "page bk" + keep;
-  el.style.width = face ? "100%" : bkDim.W / 2 + "px"; el.style.height = face ? "100%" : bkDim.H + "px";
-  if (!pg) { el.classList.add("blank"); el.style.backgroundColor = "#fff"; el.style.backgroundImage = "none"; return; }
-  drawPage(el, pg, false, 1);
-  el.style.maxWidth = "none"; el.style.width = face ? "100%" : bkDim.W / 2 + "px"; el.style.height = face ? "100%" : bkDim.H + "px"; el.style.aspectRatio = "auto";
-  fitTexts(el);
+  el.innerHTML = ""; el.className = "half" + keep;
+  el.style.width = bkDim.W / 2 + "px"; el.style.height = bkDim.H + "px";
+  const inner = document.createElement("div"); inner.className = "page bk";
+  inner.style.cssText = "position:absolute;top:0;left:" + (side === "r" ? -bkDim.W / 2 : 0) + "px;width:" + bkDim.W + "px;height:" + bkDim.H + "px";
+  el.appendChild(inner);
+  drawPage(inner, pg, false, 1);
+  inner.style.maxWidth = "none"; inner.style.width = bkDim.W + "px"; inner.style.height = bkDim.H + "px"; inner.style.aspectRatio = "auto";
+  fitTexts(inner);
 }
 function bookSize() {
   const stage = $("#book-stage"), r = SHAPES[st.shape].ratio;
   const aw = stage.clientWidth, ah = stage.clientHeight - 8;
-  let W = Math.min(aw, ah * 2 * r); if (!(W > 0)) W = aw;
-  const H = W / (2 * r);
+  let W = Math.min(aw, ah * r); if (!(W > 0)) W = aw;
+  const H = W / r;
   bkDim = { W, H };
   const sp = $("#spread"); sp.style.width = W + "px"; sp.style.height = H + "px";
-  sp.style.setProperty("--f", String((W / 2) / SHAPES[st.shape].maxW));
-  ["#bk-r", "#bk-l"].forEach(q => { $(q).style.width = W / 2 + "px"; $(q).style.height = H + "px"; });
+  sp.style.setProperty("--f", String(W / SHAPES[st.shape].maxW));
 }
 function renderBook() {
   bookSize();
-  renderHalf($("#bk-r"), st.pages[2 * bk]);
-  renderHalf($("#bk-l"), st.pages[2 * bk + 1]);
-  const a = 2 * bk + 1, b = 2 * bk + 2, n = st.pages.length;
-  $("#book-t").textContent = b > n ? "דף " + a + " מתוך " + n : "דפים " + a + "–" + b + " מתוך " + n;
+  renderHalf($("#bk-r"), st.pages[bk], "r");
+  renderHalf($("#bk-l"), st.pages[bk], "l");
+  $("#book-t").textContent = "דף " + (bk + 1) + " מתוך " + st.pages.length;
   $("#book-prev").style.opacity = bk === 0 ? .35 : 1;
   $("#book-next").style.opacity = bk >= spreadCount() - 1 ? .35 : 1;
-  $("#book-hint").hidden = window.innerWidth >= window.innerHeight;
 }
 /* צליל דפדוף: רעש נייר שמסונן ומסונתז בדפדפן (אין קובץ שמע, עובד גם בלי אינטרנט) */
 let actx = null, bookMuted = localStorage.getItem("ra-book-mute") === "1";
@@ -1448,11 +1448,11 @@ function bookGo(d) {
   const leaf = document.createElement("div"); leaf.className = "leaf";
   leaf.style.cssText = "width:" + W / 2 + "px;height:" + H + "px;" + (d > 0 ? "left:0;transform-origin:100% 50%" : "right:0;transform-origin:0% 50%");
   const front = (d > 0 ? L : R).cloneNode(true); front.removeAttribute("id");
-  front.className = "page bk face"; front.style.cssText += ";width:100%;height:100%";
+  front.className = "half face"; front.style.cssText += ";width:100%;height:100%";
   const back = document.createElement("div"); back.className = "backface";
   leaf.appendChild(front); leaf.appendChild(back); sp.appendChild(leaf);
-  if (d > 0) { renderHalf(back, st.pages[2 * j], true); renderHalf(L, st.pages[2 * j + 1]); }   // הגב = הדף הימני החדש, מתחת נחשף השמאלי החדש
-  else { renderHalf(back, st.pages[2 * j + 1], true); renderHalf(R, st.pages[2 * j]); }
+  if (d > 0) { renderHalf(back, st.pages[j], "r", true); renderHalf(L, st.pages[j], "l"); }   // הגב = החצי הימני של הדף הבא, מתחת נחשף החצי השמאלי שלו
+  else { renderHalf(back, st.pages[j], "l", true); renderHalf(R, st.pages[j], "r"); }
   const shadeF = document.createElement("i"), shadeB = document.createElement("i");
   shadeF.className = shadeB.className = "shade"; front.appendChild(shadeF); back.appendChild(shadeB);
   const P = "perspective(1800px) rotateY(", dur = 700, sgn = d > 0 ? 1 : -1;
@@ -1463,8 +1463,8 @@ function bookGo(d) {
   const end = () => { if (done) return; done = true; try { anim.cancel(); } catch (e) {} leaf.remove(); bk = j; renderBook(); flipping = false; };
   anim.onfinish = end; setTimeout(end, dur + 250);   // גיבוי אם הדפדפן מאט אנימציות
 }
-$("#open-book").addEventListener("click", () => { bk = Math.floor(st.cur / 2); $("#book").hidden = false; renderBook(); });
-$("#book-close").addEventListener("click", () => { $("#book").hidden = true; st.cur = Math.min(st.pages.length - 1, 2 * bk); renderAll(); });
+$("#open-book").addEventListener("click", () => { bk = st.cur; $("#book").hidden = false; renderBook(); });
+$("#book-close").addEventListener("click", () => { $("#book").hidden = true; st.cur = bk; renderAll(); });
 $("#book-snd").addEventListener("click", () => { bookMuted = !bookMuted; localStorage.setItem("ra-book-mute", bookMuted ? "1" : "0"); $("#book-snd").textContent = bookMuted ? "🔇" : "🔊"; if (!bookMuted) flipSound(); });
 $("#book-snd").textContent = bookMuted ? "🔇" : "🔊";
 $("#book-prev").addEventListener("click", () => bookGo(-1));
