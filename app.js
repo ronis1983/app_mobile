@@ -613,17 +613,16 @@ function renderStrip() {
     b.className = (i === st.cur ? "cur " : "") + (pageHasPhotos(pg) ? "" : "blank");
     b.setAttribute("aria-label", "דף " + (i + 1));
     const th = document.createElement("span"); th.className = "th";
+    b.appendChild(th); s.appendChild(b);     // קודם מחברים ל-DOM, אחרת אין מידות ותמונה שכבר נטענה לא מסתדרת
     if (pageHasPhotos(pg) || (pg.texts || []).length || pg.bg) {
       const mini = document.createElement("div"); mini.className = "page mini";
       th.appendChild(mini);
       drawPage(mini, pg, false, 1);
       mini.style.maxWidth = "none";
     }
-    b.appendChild(th);
     const num = document.createElement("span"); num.className = "num"; num.textContent = i + 1;
     b.appendChild(num);
     b.addEventListener("click", () => { st.cur = i; renderAll(); });
-    s.appendChild(b);
   });
   const add = document.createElement("button");
   add.className = "add"; add.setAttribute("aria-label", "הוספת דף");
