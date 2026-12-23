@@ -1,6 +1,6 @@
 "use strict";
 /* רוט אלבומים – אתר להזמנת אלבום מהנייד.
-   הכול רץ בטלפון: אין שרת. בסוף נוצר קובץ הזמנה (zip) שהלקוח שולח לסטודיו. */
+   הכול רץ בטלפון: אין שרת. בסוף נוצר קובץ הזמנה (PDF) שהלקוח שולח לסטודיו. */
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -845,6 +845,64 @@ async function makeZip(files, onProgress) {
   return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
 }
 
+/* ---------- קובץ הזמנה כ-PDF: דף שער, ואחריו דף לכל תמונה; order.json מוטמע כקובץ מצורף ---------- */
+function jpegInfo(u8) {
+  let i = 2;
+  while (i + 9 < u8.length) {
+    if (u8[i] !== 0xFF) { i++; continue; }
+    const m = u8[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+      return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], n: u8[i + 9] };
+    i += 2 + ((u8[i + 2] << 8) | u8[i + 3]);
+  }
+  throw new Error("jpeg");
+}
+async function makePdf(orderBlob, photoBlobs, onProgress) {
+  const enc = new TextEncoder();
+  const parts = [], offs = [];
+  let pos = 0;
+  const put = x => { parts.push(x); pos += typeof x === "string" ? 0 : (x.size !== undefined ? x.size : x.length); };
+  const txt = str => { const b = enc.encode(str); parts.push(b); pos += b.length; };
+  const begin = n => { offs[n] = pos; txt(n + " 0 obj\n"); };
+  const nP = photoBlobs.length;
+  // מספור: 1 קטלוג, 2 דפים, 3 קובץ מוטמע, 4 filespec, 5 שער, 6 תוכן השער, 7 גופן; אחר כך לכל תמונה 3 אובייקטים
+  const imgBase = 8;
+  const total = imgBase + nP * 3;
+  txt("%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
+  begin(1); txt("<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [(order.json) 4 0 R] >> >> >>\nendobj\n");
+  const kids = [5]; for (let k = 0; k < nP; k++) kids.push(imgBase + k * 3);
+  begin(2); txt("<< /Type /Pages /Count " + kids.length + " /Kids [" + kids.map(x => x + " 0 R").join(" ") + "] >>\nendobj\n");
+  begin(3); txt("<< /Type /EmbeddedFile /Subtype /application#2Fjson /Length " + orderBlob.size + " >>\nstream\n"); put(orderBlob); txt("\nendstream\nendobj\n");
+  begin(4); txt("<< /Type /Filespec /F (order.json) /UF (order.json) /AFRelationship /Data /EF << /F 3 0 R >> >>\nendobj\n");
+  begin(5); txt("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>\nendobj\n");
+  const cover = "BT /F1 22 Tf 50 760 Td (Rot Albums - phone order file) Tj ET\n" +
+    "BT /F1 14 Tf 50 720 Td (NOT FOR PRINTING.) Tj ET\n" +
+    "BT /F1 14 Tf 50 696 Td (Open this file in the Rot Albums software:) Tj ET\n" +
+    "BT /F1 14 Tf 50 676 Td (\"From phone\" button, then choose this file.) Tj ET\n";
+  begin(6); txt("<< /Length " + cover.length + " >>\nstream\n" + cover + "endstream\nendobj\n");
+  begin(7); txt("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+  for (let k = 0; k < nP; k++) {
+    const u8 = new Uint8Array(await photoBlobs[k].arrayBuffer());
+    const { w, h, n } = jpegInfo(u8);
+    const cs = n === 1 ? "/DeviceGray" : n === 4 ? "/DeviceCMYK" : "/DeviceRGB";
+    const o = imgBase + k * 3;
+    begin(o); txt("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + w + " " + h + "] /Contents " + (o + 1) + " 0 R /Resources << /XObject << /Im0 " + (o + 2) + " 0 R >> >> >>\nendobj\n");
+    const c = "q " + w + " 0 0 " + h + " 0 0 cm /Im0 Do Q\n";
+    begin(o + 1); txt("<< /Length " + c.length + " >>\nstream\n" + c + "endstream\nendobj\n");
+    begin(o + 2); txt("<< /Type /XObject /Subtype /Image /Width " + w + " /Height " + h + " /ColorSpace " + cs + (n === 4 ? " /Decode [1 0 1 0 1 0 1 0]" : "") + " /BitsPerComponent 8 /Filter /DCTDecode /Length " + u8.length + " >>\nstream\n");
+    put(u8); txt("\nendstream\nendobj\n");
+    if (onProgress) onProgress(k + 1, nP);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  const xref = pos;
+  let x = "xref\n0 " + total + "\n0000000000 65535 f \n";
+  for (let n = 1; n < total; n++) x += String(offs[n]).padStart(10, "0") + " 00000 n \n";
+  x += "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+  txt(x);
+  return new Blob(parts, { type: "application/pdf" });
+}
+
 /* ---------- 5 · שליחה ---------- */
 const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + "MB";
 const pad = n => String(n).padStart(2, "0");
@@ -921,17 +979,15 @@ async function buildOrder() {
   };
   if (order.cropsInfo) { order.crops = order.cropsInfo; delete order.cropsInfo; order.cropNote = "cut=[למעלה,למטה,שמאל,ימין]: חלק המסגרת (0-0.9) שנחתך מכל צד. fit=false: התמונה ממלאת את המסגרת (עם חיתוך), zoom>=1 מגדיל. fit=true: כל התמונה בתוך המסגרת בלי חיתוך, zoom>=1 מגדיל. x,y=0..1: מיקום (0.5=מרכז)"; }
   if (order.single) order.single.photo = names[used[0]];
-  const files = [{ name: "order.json", blob: new Blob([JSON.stringify(order, null, 2)], { type: "application/json" }) }];
-  used.forEach(id => files.push({ name: names[id], blob: photoById(id).blob }));
-
-  const total = files.reduce((s, f) => s + f.blob.size, 0);
+  const orderBlob = new Blob([JSON.stringify(order, null, 2)], { type: "application/json" });
+  const total = orderBlob.size + used.reduce((sum, id) => sum + photoById(id).blob.size, 0);
   $("#prog-b").textContent = "כ־" + mb(total);
-  const zip = await makeZip(files, (i, n) => {
-    if (token === st.token) setProgress(i / n * 100, i + " מתוך " + n + " קבצים", "כ־" + mb(total));
+  const zip = await makePdf(orderBlob, used.map(id => photoById(id).blob), (i, n) => {
+    if (token === st.token) setProgress(i / n * 100, i + " מתוך " + n + " תמונות", "כ־" + mb(total));
   });
   if (token !== st.token) return;
 
-  st.file = new File([zip], "RotAlbums-" + st.orderNo + ".zip", { type: "application/zip" });
+  st.file = new File([zip], "RotAlbums-" + st.orderNo + ".pdf", { type: "application/pdf" });
   setProgress(100, used.length + " תמונות", mb(st.file.size));
   $("#prog-t").textContent = "הקובץ מוכן";
   $("#send-sub").textContent = "לחצו על ״שיתוף״ ובחרו וואטסאפ או מייל, ופתחו אותו במחשב.";
