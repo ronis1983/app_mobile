@@ -26,7 +26,7 @@ const FONTS = {
 const TEXT_COLORS = ["#000000", "#ffffff", "#3f1440", "#561d52", "#c9a227", "#b3261e", "#1f5fbf", "#2e7d32"];
 const BG_SOLID = ["#ffffff", "#f6f1f7", "#fbeff3", "#fff7e0", "#e8f3ec", "#e6eefa", "#2a1829", "#1d1d1f"];
 const BG_GRAD = [["#fbeff3", "#f6f1f7"], ["#fff7e0", "#fbeff3"], ["#e6eefa", "#f6f1f7"], ["#e8f3ec", "#fff7e0"], ["#561d52", "#2a1829"], ["#c9a227", "#fff7e0"]];
-const TEXTURES = [["נייר","t01"],["אבן","t02"],["שיש","t03"],["לבנים","t04"],["פסים","t05"],["נקודות","t06"],["גלים","t07"],["ענן","t08"],["ג'ינס","t09"],["אריג","t10"],["חול","t11"],["גרניט","t12"],["עור","t13"],["לבבות","t14"]];     // שם בתוכנה (בעברית), קובץ
+const TEXTURES = [["נייר","t01"],["אבן","t02"],["לבנים","t04"],["ג'ינס","t09"],["חול","t11"],["גרניט","t12"]];     // שם בתוכנה (בעברית), קובץ
 const texFile = name => { const t = TEXTURES.find(x => x[0] === name); return t ? t[1] : null; };
 const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.type === "texture" ? "" : bg.color || "";
 function paintBg(el, bg) {      // רקע הדף: צבע, מעבר צבעים או טקסטורה (אפור כפול צבע, כמו בתוכנה)
