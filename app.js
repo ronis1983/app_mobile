@@ -1389,9 +1389,59 @@ function renderBook() {
   $("#book-prev").style.opacity = bk === 0 ? .35 : 1;
   $("#book-next").style.opacity = bk === st.pages.length - 1 ? .35 : 1;
 }
-function bookGo(d) { const j = bk + d; if (j < 0 || j >= st.pages.length) return; bk = j; renderBook(); }
+/* צליל דפדוף: רעש נייר שמסונן ומסונתז בדפדפן (אין קובץ שמע, עובד גם בלי אינטרנט) */
+let actx = null, bookMuted = localStorage.getItem("ra-book-mute") === "1";
+function flipSound() {
+  if (bookMuted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const sr = actx.sampleRate, dur = .55, n = Math.floor(sr * dur), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      const t = i / n;
+      const env = Math.pow(Math.sin(Math.min(1, t * 1.6) * Math.PI / 2), 2) * Math.pow(1 - t, 1.6);   // פתיחה מהירה ודעיכה
+      d[i] = (Math.random() * 2 - 1) * env;
+    }
+    for (let k = 0; k < 7; k++) {                                   // קליקים קצרים כמו חריקת נייר
+      const at = Math.floor(n * (.05 + Math.random() * .6)), len = 40 + Math.floor(Math.random() * 120);
+      for (let i = 0; i < len && at + i < n; i++) d[at + i] += (Math.random() * 2 - 1) * .9 * (1 - i / len);
+    }
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = .8;
+    bp.frequency.setValueAtTime(1200, actx.currentTime); bp.frequency.exponentialRampToValueAtTime(4200, actx.currentTime + dur);
+    const g = actx.createGain(); g.gain.value = .5;
+    src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start();
+  } catch (e) {}
+}
+let flipping = false;
+function bookGo(d) {
+  const j = bk + d; if (j < 0 || j >= st.pages.length || flipping) return;
+  const book = $("#book"), bp = $("#book-page");
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { bk = j; renderBook(); return; }
+  flipping = true; flipSound();
+  const br = book.getBoundingClientRect();
+  const snap = () => {
+    const r = bp.getBoundingClientRect(), c = bp.cloneNode(true); c.removeAttribute("id"); c.className += " flipper";
+    c.style.cssText += ";position:absolute;margin:0;left:" + (r.left - br.left) + "px;top:" + (r.top - br.top) + "px;width:" + r.width + "px;height:" + r.height + "px;max-width:none;flex:none";
+    book.appendChild(c); return c;
+  };
+  const T = "perspective(1400px) rotateY(", dur = 650;
+  let ov, anim;
+  if (d > 0) {        // הדף הנוכחי מתהפך מעל השדרה (בצד ימין) והדף הבא נחשף מתחתיו
+    ov = snap(); bk = j; renderBook();
+    anim = ov.animate([{ transform: T + "0deg)", filter: "brightness(1)" }, { transform: T + "70deg)", filter: "brightness(.7)", offset: .75 }, { transform: T + "95deg)", filter: "brightness(.55)" }], { duration: dur, easing: "ease-in", fill: "forwards" });
+  } else {            // הדף הקודם חוזר ונסגר על הנוכחי
+    const old = bk; bk = j; renderBook(); ov = snap(); bk = old; renderBook();
+    anim = ov.animate([{ transform: T + "95deg)", filter: "brightness(.55)" }, { transform: T + "20deg)", filter: "brightness(.85)", offset: .7 }, { transform: T + "0deg)", filter: "brightness(1)" }], { duration: dur, easing: "ease-out", fill: "forwards" });
+  }
+  let done = false;
+  const end = () => { if (done) return; done = true; try { anim.cancel(); } catch (e) {} ov.remove(); bk = j; renderBook(); flipping = false; };
+  anim.onfinish = end; setTimeout(end, dur + 250);   // גיבוי אם הדפדפן מאט אנימציות
+}
 $("#open-book").addEventListener("click", () => { bk = st.cur; $("#book").hidden = false; renderBook(); });
 $("#book-close").addEventListener("click", () => { $("#book").hidden = true; st.cur = bk; renderAll(); });
+$("#book-snd").addEventListener("click", () => { bookMuted = !bookMuted; localStorage.setItem("ra-book-mute", bookMuted ? "1" : "0"); $("#book-snd").textContent = bookMuted ? "🔇" : "🔊"; if (!bookMuted) flipSound(); });
+$("#book-snd").textContent = bookMuted ? "🔇" : "🔊";
 $("#book-prev").addEventListener("click", () => bookGo(-1));
 $("#book-next").addEventListener("click", () => bookGo(1));
 let bx = null;

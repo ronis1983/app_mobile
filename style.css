@@ -488,3 +488,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 #page:not([data-cframe])::before,#page[data-cframe=none]::before{content:'';position:absolute;inset:2.5%;border:1px dashed rgba(86,29,82,.55);pointer-events:none;z-index:30;border-radius:2px}
 #page:not([data-cframe])::after,#page[data-cframe=none]::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:30;
   background:repeating-linear-gradient(to bottom,rgba(86,29,82,.55) 0 5px,transparent 5px 10px) 50% 0/1px 100% no-repeat}
+
+/* ---- דפדוף ---- */
+.book .flipper{transform-origin:100% 50%;z-index:6;pointer-events:none;box-shadow:-8px 0 24px rgba(0,0,0,.45);backface-visibility:hidden;will-change:transform}
+#book-snd{font-size:20px;min-width:44px}
