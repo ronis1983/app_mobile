@@ -583,7 +583,7 @@ function renderPage() {
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
   $("#prev").style.opacity = atFirst ? .35 : 1;
   $("#next").style.opacity = atLast ? .35 : 1;
-  $("#move-prev").disabled = atFirst; $("#move-next").disabled = atLast;
+  $("#move-prev").disabled = atLast; $("#move-next").disabled = atFirst;   // הכפתורים מסומנים בחצים: ימינה = לכיוון דף 1, שמאלה = לכיוון הסוף
   $("#del-page").disabled = st.pages.length < 2;
   $("#cnt-n").textContent = pg.n;
   $("#cnt-minus").disabled = pg.n <= 0; $("#cnt-plus").disabled = pg.n >= MAX_SLOTS;
@@ -799,8 +799,8 @@ function movePage(d) {
   const t = st.pages[st.cur]; st.pages[st.cur] = st.pages[j]; st.pages[j] = t;
   st.cur = j; renderAll();
 }
-$("#move-prev").addEventListener("click", () => movePage(-1));
-$("#move-next").addEventListener("click", () => movePage(1));
+$("#move-prev").addEventListener("click", () => movePage(1));
+$("#move-next").addEventListener("click", () => movePage(-1));
 $("#del-page").addEventListener("click", () => {
   if (st.pages.length < 2) return;
   if (pageHasPhotos(st.pages[st.cur]) && !confirm("למחוק את הדף? התמונות יחזרו לרשימה ואפשר להכניס אותן לדף אחר.")) return;
