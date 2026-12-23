@@ -468,3 +468,5 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 #bg-solid{flex-wrap:nowrap;gap:5px}
 #bg-solid>*{flex:1 1 0;min-width:0;max-width:32px;width:auto;height:auto;aspect-ratio:1}
 .page{isolation:isolate}
+@font-face{font-family:"RA Gveret";src:url(fonts/GveretLevin-Regular.ttf);font-display:swap}
+@font-face{font-family:"RA Playpen";src:url(fonts/PlaypenSansHebrew-Regular.ttf);font-display:swap}

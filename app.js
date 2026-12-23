@@ -22,6 +22,8 @@ const FONTS = {
   david:  { label: "דוד",       css: '"RA David", serif',             desk: "David Libre" },
   amatic: { label: "אמטיק (כתב יד)", css: '"RA Amatic", cursive',     desk: "Amatic SC" },
   karan:  { label: "קרנטינה (כותרת)", css: '"RA Karantina", sans-serif', desk: "Karantina" },
+  gveret: { label: "גברת לוין (כתב יד)", css: '"RA Gveret", cursive', desk: "Gveret Levin" },
+  playpen:{ label: "פלייפן (כתב יד)", css: '"RA Playpen", cursive', desk: "Playpen Sans Hebrew" },
 };
 const TEXT_COLORS = ["#000000", "#ffffff", "#3f1440", "#561d52", "#c9a227", "#b3261e", "#1f5fbf", "#2e7d32"];
 const BG_SOLID = ["#ffffff", "#f6f1f7", "#fbeff3", "#fff7e0", "#e8f3ec", "#e6eefa", "#2a1829", "#1d1d1f"];
