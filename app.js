@@ -26,7 +26,17 @@ const FONTS = {
 const TEXT_COLORS = ["#000000", "#ffffff", "#3f1440", "#561d52", "#c9a227", "#b3261e", "#1f5fbf", "#2e7d32"];
 const BG_SOLID = ["#ffffff", "#f6f1f7", "#fbeff3", "#fff7e0", "#e8f3ec", "#e6eefa", "#2a1829", "#1d1d1f"];
 const BG_GRAD = [["#fbeff3", "#f6f1f7"], ["#fff7e0", "#fbeff3"], ["#e6eefa", "#f6f1f7"], ["#e8f3ec", "#fff7e0"], ["#561d52", "#2a1829"], ["#c9a227", "#fff7e0"]];
-const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.color || "";
+const TEXTURES = [["נייר","t01"],["אבן","t02"],["שיש","t03"],["לבנים","t04"],["פסים","t05"],["נקודות","t06"],["גלים","t07"],["ענן","t08"],["ג'ינס","t09"],["אריג","t10"],["חול","t11"],["גרניט","t12"],["עור","t13"],["לבבות","t14"]];     // שם בתוכנה (בעברית), קובץ
+const texFile = name => { const t = TEXTURES.find(x => x[0] === name); return t ? t[1] : null; };
+const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.type === "texture" ? "" : bg.color || "";
+function paintBg(el, bg) {      // רקע הדף: צבע, מעבר צבעים או טקסטורה (אפור כפול צבע, כמו בתוכנה)
+  el.style.background = bgCss(bg);
+  if (bg && bg.type === "texture" && texFile(bg.name)) {
+    el.style.backgroundColor = bg.tint || "#ffffff";
+    el.style.backgroundImage = "url(textures/" + texFile(bg.name) + ".png)";
+    el.style.backgroundSize = "100% 100%"; el.style.backgroundBlendMode = "multiply";
+  } else el.style.backgroundBlendMode = "";
+}
 let tsel = -1, tselPage = -1;
 const FRAME_COLORS = ["#ffffff", "#f5ecd7", "#000000", "#6b6b6b", "#c9a227", "#b8b8b8", "#8b5a2b", "#561d52", "#d94f8c", "#b3261e", "#1f5fbf", "#2e7d32"];
 const frW = w => (Number(w) || 6) * 0.0015;       // עובי המסגרת כשבר מרוחב הדף (הסליידר 1-20)
@@ -498,7 +508,7 @@ function drawPage(page, pg, interactive, scale) {
   const L = layoutFor(pg.n, st.shape, pg.v || 0);
   page.style.maxWidth = Math.round(sp.maxW * scale) + "px";
   page.style.aspectRatio = String(sp.ratio);
-  page.style.background = bgCss(pg.bg);
+  paintBg(page, pg.bg);
   if (pg.free) { drawFree(page, pg, interactive); drawTexts(page, pg, interactive); return; }
   page.classList.remove("freepage");
   const smart = !!pg.smart && pg.n > 0;
@@ -574,7 +584,7 @@ function renderPage() {
   drawPage($("#page"), pg, true, bigScreen() ? 1.7 : 1);
   renderVariants(pg);
   renderFitAll(pg);
-  applyPn();
+  applyPn(); if (window.bgUi) window.bgUi();
   $("#layouts").hidden = (pg.n === 0 && !st.manual) || !!pg.free;
   if (pg.free) { $("#variants-row").hidden = true; $("#fit-all").hidden = true; }
    $("#to-auto").hidden = !pg.free;
@@ -957,7 +967,7 @@ async function buildOrder() {
     extra.geometry = full.map(pageGeometry);
     extra.texts = full.map(pageTexts);
     extra.frames = full.map(pg => pg.ids.map((id, i) => { const f = id && frameOf(pg, i); return f ? { color: f.color, w: frW(f.w) } : null; }));
-    extra.backgrounds = full.map(pg => pg.bg ? (pg.bg.type === "gradient" ? { type: "gradient", color1: pg.bg.color1, color2: pg.bg.color2, angle: 90 } : { type: "color", color: pg.bg.color }) : null);
+    extra.backgrounds = full.map(pg => pg.bg ? (pg.bg.type === "texture" ? { type: "texture", name: pg.bg.name, tint: pg.bg.tint || "#ffffff" } : pg.bg.type === "gradient" ? { type: "gradient", color1: pg.bg.color1, color2: pg.bg.color2, angle: 90 } : { type: "color", color: pg.bg.color }) : null);
     extra.cropsInfo = full.map(pg => pg.ids.map((id, i) => id && pg.crops[i] ? { zoom: +pg.crops[i].z.toFixed(3), x: +pg.crops[i].fx.toFixed(3), y: +pg.crops[i].fy.toFixed(3), fit: !!pg.crops[i].fit, cut: [pg.crops[i].ct || 0, pg.crops[i].cb || 0, pg.crops[i].cl || 0, pg.crops[i].cr || 0].map(v => +v.toFixed(3)) } : null));
     st.sumLabel = "אלבום " + SHAPES[st.shape].label;
     if (st.product === "collage") { extra.collage = { text: st.cap.trim(), frame: st.frame }; st.sumLabel = "קולאז׳ " + SHAPES[st.shape].label; }
@@ -1890,7 +1900,17 @@ function drawFree(page, pg, interactive) {
     }
   });
   // רקע
-  const setBg = bg => { const pg = pgNow(); pg.bg = bg; page.style.background = bgCss(bg); queueSave(); };
+  const setBg = bg => { const pg = pgNow(); pg.bg = bg; paintBg(page, bg); bgUi(); queueSave(); };
+  const bgUi = window.bgUi = () => {
+    const bg = pgNow() && pgNow().bg, isT = !!(bg && bg.type === "texture");
+    $$("#bg-tex button").forEach(b => b.classList.toggle("sel", isT && b.dataset.n === bg.name));
+    $("#tint-hint").hidden = $("#bg-tint").hidden = !isT;
+    $$("#bg-tint button").forEach(b => b.classList.toggle("sel", isT && b.dataset.c === (bg.tint || "#ffffff")));
+  };
+  $("#bg-tex").innerHTML = TEXTURES.map(t => '<button data-n="' + t[0] + '" style="background-image:url(textures/' + t[1] + '.png)" aria-label="' + t[0] + '"></button>').join("");
+  $("#bg-tint").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
+  $("#bg-tex").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const o = pgNow().bg; setBg({ type: "texture", name: b.dataset.n, tint: (o && o.type === "texture" && o.tint) || "#ffffff" }); });
+  $("#bg-tint").addEventListener("click", e => { const b = e.target.closest("button"), o = pgNow().bg; if (b && o && o.type === "texture") setBg({ ...o, tint: b.dataset.c }); });
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });

@@ -460,3 +460,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .ghost-row .ghost:disabled{opacity:.4}
 .ghost-row #del-page{color:#b3261e;border-color:#efc9c6}
 .ghost-row .ghost{display:flex;align-items:center;justify-content:center;gap:5px}
+.tx{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tx button{width:52px;height:52px;border-radius:12px;border:2px solid #d8cbd6;background-size:cover;background-position:center;padding:0}
+.tx button.sel{border:3px solid var(--p)}
