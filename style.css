@@ -463,3 +463,5 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .tx{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .tx button{width:52px;height:52px;border-radius:12px;border:2px solid #d8cbd6;background-size:cover;background-position:center;padding:0}
 .tx button.sel{border:3px solid var(--p)}
+.wheel{position:relative;display:block;flex:none;width:32px;height:32px;border-radius:50%;border:2px solid #d8cbd6;background:conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#1e53e5,#d81b60,#e53935);overflow:hidden;cursor:pointer}
+.wheel input{position:absolute;inset:-10px;width:56px;height:56px;opacity:0;cursor:pointer;border:0;padding:0}

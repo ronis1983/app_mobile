@@ -1848,7 +1848,7 @@ function drawFree(page, pg, interactive) {
   // בניית הלוחות
   $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
   $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
-  $("#bg-solid").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע רקע"></button>').join("");
+  $("#bg-solid").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע רקע"></button>').join("") + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="bg-custom" value="#c9a227"></label>';
   $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="מעבר צבעים"></button>').join("");
   $("#text-btn").addEventListener("click", () => {
     const pg = pgNow(); if (!pg.texts) pg.texts = [];
@@ -1914,7 +1914,7 @@ function drawFree(page, pg, interactive) {
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
-  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + FRAME_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע מסגרת"></button>').join("");
+  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + FRAME_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע מסגרת"></button>').join("") + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="fr-custom" value="#c9a227"></label>';
   let frScope = "page";
   const selIdx = () => { const pg = pgNow(); if (pg.free) return fsel; return adjLive() && adj.pg === pg && !$("#adjust").hidden ? adj.i : -1; };
   const frCur = () => { const pg = pgNow(), i = frScope === "one" ? selIdx() : -1; return i >= 0 ? frameOf(pg, i) : pg.frame; };
