@@ -1892,6 +1892,7 @@ function drawFree(page, pg, interactive) {
   // רקע
   const setBg = bg => { const pg = pgNow(); pg.bg = bg; page.style.background = bgCss(bg); queueSave(); };
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
+  $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
   $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + FRAME_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע מסגרת"></button>').join("");
   let frScope = "page";
