@@ -899,7 +899,9 @@ async function buildOrder() {
   $("#send-sub").textContent = "לחצו על ״שיתוף״ ובחרו וואטסאפ או מייל, ופתחו אותו במחשב.";
   const canShare = !!navigator.share;   // מנסים לשתף גם אם canShare אומר לא; אם נכשל, נופלים לשמירה
   $("#share-btn").hidden = !canShare;
-  $("#save-btn").hidden = canShare;      // שמירה רק כשהמכשיר לא תומך בשיתוף (למשל מחשב)
+  $("#save-btn").hidden = false;         // שמירה זמינה תמיד, גם כשיש שיתוף
+  $("#save-btn").classList.toggle("primary", !canShare); $("#save-btn").classList.toggle("secondary", canShare);
+  if (canShare) $("#send-sub").textContent = "לחצו על ״שיתוף״ ובחרו וואטסאפ או מייל, או על ״שמירה״ לשמירת הקובץ בטלפון.";
   if (!canShare) {
     $("#send-sub").textContent = "המכשיר לא תומך בשיתוף ישיר. שמרו את הקובץ ושלחו אותו בוואטסאפ או במייל.";
     $("#save-btn").classList.add("primary"); $("#save-btn").classList.remove("secondary");
@@ -952,8 +954,10 @@ function goDone() {
   $("#done-date").textContent = d.toLocaleDateString("he-IL") + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   const can = !!(navigator.share && st.file);
   $("#again-share").textContent = can ? "שיתוף שוב" : "שמירה שוב";
+  $("#again-save").hidden = !can;
   show("s-done");
 }
+$("#again-save").addEventListener("click", saveFile);
 $("#again-share").addEventListener("click", () => {
   if (navigator.share && st.file) shareFile(); else saveFile();
 });
