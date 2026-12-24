@@ -619,14 +619,10 @@ function renderStrip() {
 function collageUi() {
   const col = st.product === "collage";
   $("#strip").hidden = col; $("#s-preview .pager").hidden = col; $("#s-preview .ghost-row").hidden = col;
-  $("#collage-extra").hidden = !col;
   $("#s-preview h2").textContent = col ? "ככה התמונה נראית" : "ככה האלבום נראה";
   $("#page").dataset.cframe = col ? st.frame : "none";
   const cv = $("#ccap-view"); cv.textContent = st.cap; cv.hidden = !(col && st.cap);
-  $$("#cframes button").forEach(b => b.classList.toggle("sel", b.dataset.cframe === st.frame));
 }
-$("#ccap").addEventListener("input", e => { st.cap = e.target.value; collageUi(); });
-$$("#cframes button").forEach(b => b.addEventListener("click", () => { st.frame = b.dataset.cframe; collageUi(); }));
 function renderAll() { renderPage(); renderStrip(); renderTray(); collageUi(); }
 
 /* מספר המשבצות בדף. תמונות שנשארות בדף ממשיכות לפי הסדר */
@@ -1046,7 +1042,6 @@ function resetAll() {
   st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.manual = false; st.token++;
   st.pid = null; st.pname = ""; st.pnameCustom = false; st.sent = false; savedIds = new Set(); nextId = 1;
   st.cap = ""; st.frame = "none";
-  $("#ccap").value = "";
   $("[data-product=album]").click(); $("[data-shape=square]").click();
   grid.innerHTML = ""; updatePhotosUi();
 }
@@ -1073,7 +1068,6 @@ function restoreProject(p, rows) {
   ["product", "shape", "pages", "cur", "mode", "manual", "frame", "cap"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
   st.pid = p.pid; st.pname = p.name; st.pnameCustom = !!p.nameCustom; st.sent = !!p.sent;
   if (st.product !== "album") st.product = "collage";   // עיצובים ישנים של לוח שנה / תמונה בודדת נפתחים כתמונה
-  $("#ccap").value = st.cap || "";
   $$("[data-product]").forEach(b => b.classList.toggle("sel", b.dataset.product === st.product));
   $$("#shapes .shape").forEach(b => b.classList.toggle("sel", b.dataset.shape === st.shape));
   applyProduct(); renderGrid(); updatePhotosUi();
