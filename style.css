@@ -560,3 +560,8 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .editbar .modeseg{min-width:84px}
 .editbar .modeseg button{padding:0 4px;font-size:13px}
 .editbar .topsend{padding:0 12px}
+.editbar #save-now{width:auto;flex:none;padding:0 9px;font-size:14px}
+.editbar .topbtn{padding:0 9px;font-size:14px}
+.editbar .back{flex:none;width:38px;height:44px}
+.editbar .modeseg{min-width:76px}
+.editbar{gap:5px}
