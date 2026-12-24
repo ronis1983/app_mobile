@@ -696,9 +696,9 @@ $("#sheet-remove").addEventListener("click", () => {
 function coverPop() { if (st.product === "album") $("#cover-pop").hidden = false; }
 ["#cover-pop-ok", "#cover-pop-x"].forEach(q => $(q).addEventListener("click", () => { $("#cover-pop").hidden = true; }));
 $("#cover-pop").addEventListener("click", e => { if (e.target.id === "cover-pop") $("#cover-pop").hidden = true; });
-$("#go-preview").addEventListener("click", () => { autoDesign(); renderAll(); show("s-preview"); coverPop(); });
+$("#go-preview").addEventListener("click", () => { autoDesign(); show("s-preview"); renderAll(); coverPop(); });
 
-$("#go-manual").addEventListener("click", () => { startManual(); renderAll(); show("s-preview"); coverPop(); });
+$("#go-manual").addEventListener("click", () => { startManual(); show("s-preview"); renderAll(); coverPop(); });
 $("#prev").addEventListener("click", () => { if (st.cur > 0) { st.cur--; renderAll(); } });
 $("#next").addEventListener("click", () => { if (st.cur < st.pages.length - 1) { st.cur++; renderAll(); } });
 function movePage(d) {
