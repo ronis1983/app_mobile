@@ -1263,7 +1263,8 @@ function renderHalf(el, pg, side, face) {
   const inner = document.createElement("div"); inner.className = "page bk";
   inner.style.cssText = "position:absolute;top:0;left:" + (side === "r" ? -bkDim.W / 2 : 0) + "px;width:" + bkDim.W + "px;height:" + bkDim.H + "px";
   el.appendChild(inner);
-  drawPage(inner, pg, false, 1);
+  // scale כך שרוחב המקסימום של הדף שווה לרוחב האמיתי: תמונות שכבר נטענו נמדדות מיד, ואסור שהמדידה תיחתך ב-350px
+  drawPage(inner, pg, false, Math.max(1, bkDim.W / shp().maxW));
   inner.style.maxWidth = "none"; inner.style.width = bkDim.W + "px"; inner.style.height = bkDim.H + "px"; inner.style.aspectRatio = "auto";
   fitTexts(inner);
 }
