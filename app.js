@@ -961,6 +961,7 @@ $("#again-save").addEventListener("click", saveFile);
 $("#again-share").addEventListener("click", () => {
   if (navigator.share && st.file) shareFile(); else saveFile();
 });
+$("#save-now").addEventListener("click", async () => { clearTimeout(saveT); await saveDraft(); toast("העיצוב נשמר ב״העיצובים שלי״"); });
 $("#go-home").addEventListener("click", async () => {
   await saveDraft();
   resetAll(); show("s-welcome");

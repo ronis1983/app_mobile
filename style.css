@@ -549,3 +549,14 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 /* ---- שורת הדפים: דפים רחבים (פריסה), וכפתור ＋ שנשאר צמוד לקצה גם כשיש הרבה דפים ---- */
 .strip button:not(.add) .th{height:auto;width:92px;max-width:none}
 .strip button.add{position:sticky;left:0;z-index:3;box-shadow:0 0 0 8px var(--bg,#faf8fb)}
+
+.editbar .topbtn{padding:0 10px;font-size:14px}
+.editbar{gap:6px}
+.editbar .modeseg{min-width:0}
+.editbar .modeseg button{padding:0 6px;font-size:14px;min-width:0}
+.editbar .topsend{padding:0 14px}
+.editbar #save-now{padding:0;width:40px;flex:none;font-size:18px}
+.editbar #open-book{padding:0 8px}
+.editbar .modeseg{min-width:84px}
+.editbar .modeseg button{padding:0 4px;font-size:13px}
+.editbar .topsend{padding:0 12px}
