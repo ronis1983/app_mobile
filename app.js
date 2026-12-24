@@ -82,29 +82,12 @@ function drawTexts(page, pg, interactive) {
   });
   fitTexts(page);
 }
-const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
-const HEB_MONTHS = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"];
-const HEB_MONTHS_LEAP = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר א׳", "אדר ב׳", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"];
-const hebLeap = y => ((7 * y + 1) % 19) < 7;
-function hebYearLetters(y) {                       // 5787 → תשפ״ז
-  const H = ["", "ק", "ר", "ש", "ת", "תק", "תר", "תש", "תת", "תתק"], T = ["", "י", "כ", "ל", "מ", "נ", "ס", "ע", "פ", "צ"], O = ["", "א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט"];
-  const r = y % 1000; const t = r % 100; let str = H[Math.floor(r / 100)];
-  if (t === 15) str += "טו"; else if (t === 16) str += "טז"; else str += T[Math.floor(t / 10)] + O[t % 10];
-  return str.length > 1 ? str.slice(0, -1) + "״" + str.slice(-1) : str + "׳";
-}
-const calHeb = () => st.calMode === "heb";
-const calLen = () => calHeb() ? (hebLeap(st.year) ? 13 : 12) : 12;
-const calNames = () => calHeb() ? (hebLeap(st.year) ? HEB_MONTHS_LEAP : HEB_MONTHS) : MONTHS;
-const calYearLabel = () => calHeb() ? hebYearLetters(st.year) : String(st.year);
-const hebYearNow = () => { const d = new Date(); return d.getFullYear() + (d.getMonth() >= 8 ? 3761 : 3760); };
-function syncCalLen() { const n = calLen(); while (st.cal.length < n) st.cal.push(null); st.cal.length = n; }
-
 const st = {
   name: "", phone: "", product: "album", shape: "square",
   photos: [],          // {id, name, blob, thumb, selected}
   pages: [],           // [[photoId,...], ...]
   cur: 0, mode: "auto", outPages: 0, sheetSlot: 0,
-  calMode: "greg", cal: Array(12).fill(null), year: new Date().getFullYear() + 1, frame: "none", cap: "",
+  frame: "none", cap: "",
   sumLabel: "", sumDetail: "",
   orderNo: "", file: null, builtAt: null, token: 0,
 };
@@ -130,13 +113,11 @@ $$("[data-shape]").forEach(b => b.addEventListener("click", () => {
 }));
 function applyProduct() {
   $$("[data-product]").forEach(x => x.classList.toggle("sel", x.dataset.product === st.product));
-  const single = st.product === "single", cal = st.product === "calendar", col = st.product === "collage";
-  $("#shape-title").hidden = cal; $("#shapes").hidden = cal;
+  const col = st.product === "collage";
   $("#cover-hint").hidden = st.product !== "album";
-  $("#shape-title").textContent = single ? "צורת התמונה" : col ? "צורת הקולאז׳" : "צורת האלבום";
-  $$(".only-album").forEach(x => { x.hidden = single; });
-  $$(".only-single").forEach(x => { x.hidden = !(single || col); });
-  const ok = single ? ["square", "portrait", "landscape"] : col ? ["square", "portrait", "panorama", "landscape"] : ["square", "portrait", "panorama"];
+  $("#shape-title").textContent = col ? "צורת התמונה" : "צורת האלבום";
+  $$(".only-single").forEach(x => { x.hidden = !col; });
+  const ok = col ? ["square", "portrait", "panorama", "landscape"] : ["square", "portrait", "panorama"];
   if (!ok.includes(st.shape)) st.shape = "square";
   syncShapeChips();
 }
@@ -150,7 +131,7 @@ $("#go-photos").addEventListener("click", () => show("s-photos"));
 /* ---------- 3 · תמונות ---------- */
 const grid = $("#grid");
 
-const limit = () => st.product === "single" ? 1 : st.product === "calendar" ? calLen() : st.product === "collage" ? 26 : Infinity;
+const limit = () => st.product === "collage" ? 26 : Infinity;
 
 function renderGrid() {
   grid.innerHTML = "";
@@ -167,21 +148,13 @@ function enforceLimits() {
 
 function updatePhotosUi() {
   const sel = st.photos.filter(p => p.selected).length;
-  const multi = st.product === "album" || st.product === "collage";
   $("#count-pill").textContent = sel + " נבחרו";
-  $("#go-preview").hidden = !multi; $("#go-manual").hidden = !multi;
-  $("#go-single").hidden = multi; $("#sel-all").hidden = st.product === "single";
   $("#go-preview").disabled = sel === 0;
   $("#go-manual").disabled = sel === 0;
-  $("#go-single").disabled = sel === 0;
-  $("#go-single").textContent = st.product === "calendar" ? "המשך לבחירת חודשים" : "המשך";
-  document.querySelector("#s-photos h2").textContent =
-    st.product === "single" ? "בחרו תמונה" : st.product === "calendar" ? "בחרו עד " + calLen() + " תמונות" : st.product === "collage" ? "בחרו תמונות לקולאז׳" : "בחרו תמונות";
+  document.querySelector("#s-photos h2").textContent = st.product === "collage" ? "בחרו תמונות לדף" : "בחרו תמונות";
   $("#empty").style.display = st.photos.length ? "none" : "";
   $("#sel-all").textContent = sel === st.photos.length && sel > 0 ? "ביטול הסימון" : "סימון הכול";
-  $("#photos-sub").textContent = st.photos.length
-    ? (st.product === "single" ? "לחצו על התמונה שרוצים" : "לחצו על תמונה כדי לסמן או לבטל")
-    : "לחצו על ״הוספת תמונות״ כדי לבחור מהגלריה";
+  $("#photos-sub").textContent = st.photos.length ? "לחצו על תמונה כדי לסמן או לבטל" : "לחצו על ״הוספת תמונות״ כדי לבחור מהגלריה";
 }
 
 function addThumb(p) {
@@ -193,11 +166,10 @@ function addThumb(p) {
   b.addEventListener("click", () => {
     if (!p.selected) {
       const n = st.photos.filter(x => x.selected).length;
-      if (st.product === "single") st.photos.forEach(x => { x.selected = false; });
-      else if (n >= limit()) { alert("אפשר לבחור עד " + limit() + " תמונות."); return; }
+      if (n >= limit()) { alert("אפשר לבחור עד " + limit() + " תמונות."); return; }
     }
     p.selected = !p.selected;
-    if (st.product === "single") renderGrid(); else b.classList.toggle("on", p.selected);
+    b.classList.toggle("on", p.selected);
     updatePhotosUi();
   });
   grid.appendChild(b);
@@ -648,7 +620,7 @@ function collageUi() {
   const col = st.product === "collage";
   $("#strip").hidden = col; $("#s-preview .pager").hidden = col; $("#s-preview .ghost-row").hidden = col;
   $("#collage-extra").hidden = !col;
-  $("#s-preview h2").textContent = col ? "ככה הקולאז׳ נראה" : "ככה האלבום נראה";
+  $("#s-preview h2").textContent = col ? "ככה התמונה נראית" : "ככה האלבום נראה";
   $("#page").dataset.cframe = col ? st.frame : "none";
   const cv = $("#ccap-view"); cv.textContent = st.cap; cv.hidden = !(col && st.cap);
   $$("#cframes button").forEach(b => b.classList.toggle("sel", b.dataset.cframe === st.frame));
@@ -718,7 +690,6 @@ function assign(slot, id) {
 $("#sheet-close").addEventListener("click", closeSheet);
 $("#sheet").addEventListener("click", e => { if (e.target.id === "sheet") closeSheet(); });
 $("#sheet-remove").addEventListener("click", () => {
-  if (st.sheetSlot < 0) { st.cal[-1 - st.sheetSlot] = null; closeSheet(); renderCal(); return; }
   st.pages[st.cur].ids[st.sheetSlot] = null; st.pages[st.cur].crops[st.sheetSlot] = null; closeSheet(); renderAll();
 });
 
@@ -727,97 +698,6 @@ function coverPop() { if (st.product === "album") $("#cover-pop").hidden = false
 $("#cover-pop").addEventListener("click", e => { if (e.target.id === "cover-pop") $("#cover-pop").hidden = true; });
 $("#go-preview").addEventListener("click", () => { autoDesign(); renderAll(); show("s-preview"); coverPop(); });
 
-/* ---------- תמונה בודדת ---------- */
-const FRAME_CSS = { none: "none", black: "#1d1d1f", gold: "#c9a227", brand: "#561d52" };
-function renderSingle() {
-  const p = pool()[0], sp = shp();
-  const card = $("#single-card");
-  card.style.aspectRatio = String(sp.ratio);
-  card.style.maxWidth = sp.maxW + "px";
-  const img = $("#single-img"); img.src = p.thumb;
-  const fc = FRAME_CSS[st.frame];
-  img.style.border = fc === "none" ? "0" : "7px solid " + fc;
-  const cap = $("#single-cap-view");
-  cap.textContent = st.cap; cap.style.display = st.cap ? "" : "none";
-  $$("#frames button[data-frame]").forEach(b => b.classList.toggle("sel", b.dataset.frame === st.frame));
-}
-$("#cap").addEventListener("input", e => { st.cap = e.target.value; renderSingle(); });
-$$("#frames button[data-frame]").forEach(b => b.addEventListener("click", () => { st.frame = b.dataset.frame; renderSingle(); }));
-$("#go-single-send").addEventListener("click", () => { show("s-send"); buildOrder(); });
-
-/* ---------- לוח שנה ---------- */
-function autoCal() {
-  syncCalLen();
-  const ids = pool().map(p => p.id).slice(0, calLen());
-  const keep = st.cal.filter(id => id && ids.includes(id));
-  // תמונות שכבר שובצו נשארות. השאר ממלאות חודשים ריקים לפי הסדר
-  st.cal = st.cal.map(id => (id && ids.includes(id)) ? id : null);
-  ids.filter(id => !keep.includes(id)).forEach(id => {
-    const i = st.cal.indexOf(null); if (i >= 0) st.cal[i] = id;
-  });
-}
-function renderCal() {
-  syncCalLen();
-  $$("#cal-mode button").forEach(x => x.classList.toggle("sel", (x.dataset.mode === "heb") === calHeb()));
-  const y = $("#years"); y.innerHTML = "";
-  const base = calHeb() ? hebYearNow() : new Date().getFullYear();
-  [base, base + 1, base + 2].forEach(v => {
-    const b = document.createElement("button");
-    b.dataset.year = v; b.textContent = calHeb() ? hebYearLetters(v) : v; b.className = v === st.year ? "sel" : "";
-    b.addEventListener("click", () => { st.year = v; renderCal(); });
-    y.appendChild(b);
-  });
-  const names = calNames();
-  const l = $("#cal-list"); l.innerHTML = "";
-  st.cal.forEach((id, i) => {
-    const b = document.createElement("button"); b.className = "cal-m";
-    b.setAttribute("aria-label", names[i] + ": בחירת תמונה");
-    const pic = document.createElement("span"); pic.className = "pic" + (id ? " has" : "");
-    if (id) { const im = document.createElement("img"); im.alt = ""; im.src = photoById(id).thumb; pic.appendChild(im); }
-    else pic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
-    const t = document.createElement("b"); t.textContent = names[i];
-    b.append(pic, t);
-    b.addEventListener("click", () => openCalSheet(i));
-    l.appendChild(b);
-  });
-}
-$$("#cal-mode button").forEach(b => b.addEventListener("click", () => {
-  const heb = b.dataset.mode === "heb";
-  if (heb === calHeb()) return;
-  st.calMode = heb ? "heb" : "greg";
-  st.year = heb ? hebYearNow() + 1 : new Date().getFullYear() + 1;
-  renderCal();
-}));
-function openCalSheet(i) {
-  const g = $("#sheet-grid"); g.innerHTML = "";
-  const where = {}; st.cal.forEach((id, k) => { if (id) where[id] = calNames()[k]; });
-  pool().slice(0, calLen()).forEach(p => {
-    const b = document.createElement("button");
-    b.className = "ph" + (p.id === st.cal[i] ? " on" : "");
-    b.innerHTML = '<img alt="">' + (where[p.id] ? '<span class="badge">' + where[p.id] + '</span>' : "");
-    b.firstChild.src = p.thumb;
-    b.addEventListener("click", () => {
-      const old = st.cal[i];
-      st.cal = st.cal.map(x => x === p.id ? (old || null) : x);   // בלי כפילויות
-      st.cal[i] = p.id; closeSheet(); renderCal();
-    });
-    g.appendChild(b);
-  });
-  setSheetMode("pick");
-  $("#sheet-remove").hidden = !st.cal[i];
-  st.sheetSlot = -1 - i;      // שלילי: מצב לוח שנה
-  $("#sheet").hidden = false;
-}
-$("#go-cal-send").addEventListener("click", () => {
-  if (!st.cal.some(Boolean)) { alert("עוד לא בחרתם תמונות לחודשים."); return; }
-  const empty = st.cal.filter(x => !x).length;
-  if (empty > 0 && !confirm("ל־" + empty + " חודשים אין תמונה. אפשר להמשיך, והסטודיו יחליט איתכם. להמשיך?")) return;
-  show("s-send"); buildOrder();
-});
-$("#go-single").addEventListener("click", () => {
-  if (st.product === "single") { renderSingle(); show("s-single"); }
-  else { autoCal(); renderCal(); show("s-calendar"); }
-});
 $("#go-manual").addEventListener("click", () => { startManual(); renderAll(); show("s-preview"); coverPop(); });
 $("#prev").addEventListener("click", () => { if (st.cur > 0) { st.cur--; renderAll(); } });
 $("#next").addEventListener("click", () => { if (st.cur < st.pages.length - 1) { st.cur++; renderAll(); } });
@@ -967,18 +847,7 @@ async function buildOrder() {
   const token = ++st.token;
   st.file = null;
   let pagesOut = [], extra = {};
-  if (st.product === "single") {
-    pagesOut = [[pool()[0].id]];
-    extra.single = { text: st.cap.trim(), frame: st.frame };
-    st.sumLabel = "תמונה בודדת";
-  } else if (st.product === "calendar") {
-    pagesOut = st.cal.map(id => [id]);
-    extra.year = st.year; extra.calendarMode = calHeb() ? "hebrew" : "gregorian";
-    if (calHeb()) extra.hebYear = st.year;
-    extra.months = st.cal.length;
-    if ($("#cal-city").value) extra.city = $("#cal-city").value;
-    st.sumLabel = "לוח שנה " + calYearLabel();
-  } else {
+  {
     const full = st.pages.filter(pageHasPhotos);
     pagesOut = full.map(pg => pg.ids.slice());
     extra.layouts = full.map(pg => { if (pg.smart) return { slots: pg.n, smart: true, rows: smartRows(pg.ids.map(arOf), shp().ratio), direction: smartBest(pg.ids.map(arOf), shp().ratio).dir, aspects: pg.ids.map(id => +arOf(id).toFixed(3)) }; const L = layoutFor(pg.n, st.shape, pg.v || 0); return { slots: pg.n, variant: pg.v || 0, columns: L.cols, rows: L.rows, areas: L.areas }; });
@@ -988,15 +857,13 @@ async function buildOrder() {
     extra.backgrounds = full.map(pg => pg.bg ? (pg.bg.type === "texture" ? { type: "texture", name: pg.bg.name, tint: pg.bg.tint || "#ffffff" } : pg.bg.type === "gradient" ? { type: "gradient", color1: pg.bg.color1, color2: pg.bg.color2, angle: 90 } : { type: "color", color: pg.bg.color }) : null);
     extra.cropsInfo = full.map(pg => pg.ids.map((id, i) => id && pg.crops[i] ? { zoom: +pg.crops[i].z.toFixed(3), x: +pg.crops[i].fx.toFixed(3), y: +pg.crops[i].fy.toFixed(3), fit: !!pg.crops[i].fit, cut: [pg.crops[i].ct || 0, pg.crops[i].cb || 0, pg.crops[i].cl || 0, pg.crops[i].cr || 0].map(v => +v.toFixed(3)) } : null));
     st.sumLabel = "אלבום " + shp().label;
-    if (st.product === "collage") { extra.collage = { text: st.cap.trim(), frame: st.frame }; st.sumLabel = "קולאז׳ " + shp().label; }
+    if (st.product === "collage") { extra.collage = { text: st.cap.trim(), frame: st.frame }; st.sumLabel = "תמונה " + shp().label; }
   }
   const used = [];
   pagesOut.forEach(ids => ids.forEach(id => { if (id && !used.includes(id)) used.push(id); }));
   const nPages = pagesOut.length;
   st.outPages = nPages;
-  st.sumDetail = st.product === "single" ? "תמונה אחת"
-    : st.product === "collage" ? used.length + " תמונות"
-    : st.product === "calendar" ? "12 חודשים · " + used.length + " תמונות"
+  st.sumDetail = st.product === "collage" ? used.length + " תמונות"
     : nPages + " דפים · " + used.length + " תמונות";
   st.orderNo = makeOrderNo(); st.builtAt = new Date();
 
@@ -1022,7 +889,6 @@ async function buildOrder() {
     ...extra,
   };
   if (order.cropsInfo) { order.crops = order.cropsInfo; delete order.cropsInfo; order.cropNote = "cut=[למעלה,למטה,שמאל,ימין]: חלק המסגרת (0-0.9) שנחתך מכל צד. fit=false: התמונה ממלאת את המסגרת (עם חיתוך), zoom>=1 מגדיל. fit=true: כל התמונה בתוך המסגרת בלי חיתוך, zoom>=1 מגדיל. x,y=0..1: מיקום (0.5=מרכז)"; }
-  if (order.single) order.single.photo = names[used[0]];
   const orderBlob = new Blob([JSON.stringify(order, null, 2)], { type: "application/json" });
   const total = orderBlob.size + used.reduce((sum, id) => sum + photoById(id).blob.size, 0);
   $("#prog-b").textContent = "כ־" + mb(total);
@@ -1078,7 +944,7 @@ $("#go-send").addEventListener("click", () => {
 });
 $("#cancel-send").addEventListener("click", () => {
   st.token++;
-  show(st.product === "single" ? "s-single" : st.product === "calendar" ? "s-calendar" : "s-preview");
+  show("s-preview");
 });
 $("#share-btn").addEventListener("click", async () => { if (await shareFile()) goDone(); });
 $("#save-btn").addEventListener("click", () => { saveFile(); goDone(); });
@@ -1106,7 +972,7 @@ show("s-welcome");
 
 /* ---------- עיצובים שמורים בטלפון (IndexedDB): כמה פרויקטים, אחד בכל פעם ----------
    כל שינוי נשמר לבד לפרויקט הנוכחי. ב"העיצובים שלי" אפשר לפתוח, לשנות שם ולמחוק. */
-const PRODUCT_NAME = { album: "אלבום", calendar: "לוח שנה", single: "תמונה", collage: "קולאז׳" };
+const PRODUCT_NAME = { album: "אלבום", collage: "תמונה" };
 let dbP = null;
 const idb = () => dbP || (dbP = new Promise((res, rej) => {
   const r = indexedDB.open("ra-projects", 1);
@@ -1145,8 +1011,8 @@ async function saveDraft() {
       nextId, count: st.photos.length, sent: !!st.sent, cover: first ? first.thumbBlob : null,
       state: {
         product: st.product, shape: st.shape, pages: st.pages, cur: st.cur, mode: st.mode, manual: st.manual,
-        calMode: st.calMode, cal: st.cal, year: st.year, frame: st.frame, cap: st.cap,
-        city: $("#cal-city").value, ids: st.photos.map(p => p.id), selected: st.photos.filter(p => p.selected).map(p => p.id),
+        frame: st.frame, cap: st.cap,
+        ids: st.photos.map(p => p.id), selected: st.photos.filter(p => p.selected).map(p => p.id),
       },
     });
     await txDone(tx);
@@ -1179,8 +1045,8 @@ function resetAll() {
   st.photos.forEach(p => URL.revokeObjectURL(p.thumb));
   st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.manual = false; st.token++;
   st.pid = null; st.pname = ""; st.pnameCustom = false; st.sent = false; savedIds = new Set(); nextId = 1;
-  st.calMode = "greg"; st.year = new Date().getFullYear() + 1; st.cal = Array(12).fill(null); st.cap = ""; st.frame = "none";
-  $("#cap").value = ""; $("#ccap").value = ""; $("#cal-city").value = "";
+  st.cap = ""; st.frame = "none";
+  $("#ccap").value = "";
   $("[data-product=album]").click(); $("[data-shape=square]").click();
   grid.innerHTML = ""; updatePhotosUi();
 }
@@ -1204,20 +1070,19 @@ function restoreProject(p, rows) {
   }));
   savedIds = new Set(st.photos.map(x => x.id));
   nextId = Math.max(p.nextId || 1, ...st.photos.map(x => x.id + 1), 1);
-  ["product", "shape", "pages", "cur", "mode", "manual", "calMode", "cal", "year", "frame", "cap"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
+  ["product", "shape", "pages", "cur", "mode", "manual", "frame", "cap"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
   st.pid = p.pid; st.pname = p.name; st.pnameCustom = !!p.nameCustom; st.sent = !!p.sent;
-  $("#cal-city").value = S.city || ""; $("#cap").value = st.cap || ""; $("#ccap").value = st.cap || "";
+  if (st.product !== "album") st.product = "collage";   // עיצובים ישנים של לוח שנה / תמונה בודדת נפתחים כתמונה
+  $("#ccap").value = st.cap || "";
   $$("[data-product]").forEach(b => b.classList.toggle("sel", b.dataset.product === st.product));
   $$("#shapes .shape").forEach(b => b.classList.toggle("sel", b.dataset.shape === st.shape));
   applyProduct(); renderGrid(); updatePhotosUi();
   let scr = p.screen;
   if (["s-welcome", "s-send", "s-done", "s-projects"].includes(scr))
-    scr = st.product === "single" ? "s-single" : st.product === "calendar" ? "s-calendar" : st.pages.length ? "s-preview" : "s-photos";
+    scr = st.pages.length ? "s-preview" : "s-photos";
+  if (scr === "s-single" || scr === "s-calendar") scr = st.pages.length ? "s-preview" : "s-photos";
   if (scr === "s-preview" && !st.pages.length) scr = "s-photos";
-  if (scr === "s-single" && !pool().length) scr = "s-photos";
   if (scr === "s-preview") renderAll();
-  else if (scr === "s-calendar") renderCal();
-  else if (scr === "s-single") renderSingle();
   show(scr);
 }
 (function hookDraft() {
@@ -1230,10 +1095,7 @@ function restoreProject(p, rows) {
     queueSave();
   };
   const _all = renderAll; renderAll = () => { _all(); queueSave(); };
-  const _cal = renderCal; renderCal = () => { _cal(); queueSave(); };
-  const _single = renderSingle; renderSingle = () => { _single(); queueSave(); };
   const _ui = updatePhotosUi; updatePhotosUi = () => { _ui(); queueSave(); };
-  $("#cal-city").addEventListener("change", queueSave);
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraft(); });
 })();
 

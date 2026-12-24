@@ -78,20 +78,10 @@
         <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5V19.5"/></svg></span>
         <b>אלבום</b><small>דפים עם תמונות</small>
       </button>
-      <button class="card" data-product="calendar">
-        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span>
-        <b>לוח שנה</b><small>תמונה לכל חודש</small>
-      </button>
-      <button class="card" data-product="single">
-        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 3-3 4 4"/></svg></span>
-        <b>תמונה</b><small>עם טקסט ומסגרת</small>
-      </button>
-      <button class="card" data-product="collage" hidden>
+      <button class="card" data-product="collage">
         <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
         <span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="9" height="8" rx="1.5"/><rect x="15" y="4.5" width="5" height="8" rx="1.5"/><rect x="4" y="14.5" width="5" height="5" rx="1.5"/><rect x="11" y="14.5" width="9" height="5" rx="1.5"/></svg></span>
-        <b>קולאז׳</b><small>כמה תמונות בדף אחד</small>
+        <b>תמונה</b><small>כמה תמונות בדף אחד, עם טקסט ומסגרת</small>
       </button>
     </div>
     <h3 id="shape-title">צורת האלבום</h3>
@@ -126,7 +116,6 @@
       <button class="secondary" id="add-photos">הוספת תמונות</button>
       <button class="secondary" id="sel-all">סימון הכול</button>
     </div>
-    <button class="primary" id="go-single" hidden disabled>המשך</button>
     <div class="go-row">
       <button class="secondary" id="go-preview" disabled>
         <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15v4M16.5 17h4"/></svg>
@@ -214,7 +203,7 @@
       <button class="ghost" id="move-prev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4M10 6l-6 6 6 6"/></svg> הקדמה</button>
     </div>
     <div id="collage-extra" hidden>
-      <label for="ccap" class="lbl">טקסט מתחת לקולאז׳ (אפשר להשאיר ריק)</label>
+      <label for="ccap" class="lbl">טקסט מתחת לתמונה (אפשר להשאיר ריק)</label>
       <input id="ccap" type="text" maxlength="60" placeholder="למשל: משפחת כהן, 2026">
       <div class="lbl">מסגרת לתמונות</div>
       <div class="frames" id="cframes" role="group" aria-label="מסגרת">
@@ -231,57 +220,6 @@
       <button id="fr-btn" data-pn="frame"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>מסגרת</span></button>
       <button id="text-btn"><svg viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg><span>טקסט</span></button>
     </nav>
-  </section>
-
-  <!-- 4 · תמונה בודדת -->
-  <section class="screen" id="s-single">
-    <header class="top">
-      <button class="round back" data-back="s-photos" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <span class="step">שלב 4 מתוך 5</span>
-    </header>
-    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-    <h2>ככה התמונה נראית</h2>
-    <div class="pagebox"><div class="single-card" id="single-card"><div class="single-photo" id="single-photo"><img id="single-img" alt=""></div><div class="single-cap" id="single-cap-view"></div></div></div>
-    <label for="cap" class="lbl">טקסט מתחת לתמונה (אפשר להשאיר ריק)</label>
-    <input id="cap" type="text" maxlength="60" placeholder="למשל: משפחת כהן, 2026">
-    <div class="lbl">מסגרת</div>
-    <div class="frames" id="frames" role="group" aria-label="מסגרת">
-      <button data-frame="none" class="sel"><i style="background:#fff;border:1.5px solid #cbb9c9"></i>ללא</button>
-      <button data-frame="black"><i style="background:#1d1d1f"></i>שחור</button>
-      <button data-frame="gold"><i style="background:#c9a227"></i>זהב</button>
-      <button data-frame="brand"><i style="background:#561d52"></i>סגול</button>
-    </div>
-    <div class="grow"></div>
-    <button class="primary" id="go-single-send">מאשרים ושולחים</button>
-  </section>
-
-  <!-- 4 · לוח שנה -->
-  <section class="screen" id="s-calendar">
-    <header class="top">
-      <button class="round back" data-back="s-photos" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      <span class="step">שלב 4 מתוך 5</span>
-    </header>
-    <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
-    <h2>תמונה לכל חודש</h2>
-    <p class="sub">לחצו על תמונה כדי להחליף. הימים של החודש מתווספים אוטומטית בתוכנה.</p>
-    <div class="lbl">סוג הלוח</div>
-    <div class="frames" id="cal-mode" role="group" aria-label="סוג הלוח">
-      <button data-mode="greg" class="sel">לועזי</button>
-      <button data-mode="heb">עברי</button>
-    </div>
-    <div class="lbl">זמני שבת בלוח</div>
-    <select id="cal-city" aria-label="זמני שבת">
-      <option value="">ללא זמני שבת</option>
-      <option>ירושלים</option>
-      <option>תל אביב</option>
-      <option>חיפה</option>
-      <option>באר שבע</option>
-    </select>
-    <div class="lbl">שנה</div>
-    <div class="frames" id="years" role="group" aria-label="שנה"></div>
-    <div class="cal-list" id="cal-list"></div>
-    <div class="grow"></div>
-    <button class="primary" id="go-cal-send">מאשרים ושולחים</button>
   </section>
 
   <!-- 5 · שליחה -->
