@@ -664,3 +664,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 #cv-col-wrap .cv-cols{grid-template-columns:repeat(auto-fill,34px);justify-content:center;gap:10px}
 .cv-col{border-width:1.5px}
 .cv-col.sel{border-width:2.5px}
+/* אישור כריכה בראש המסך */
+#s-cover .top{position:sticky;top:0;z-index:5;background:var(--bg);justify-content:space-between}
+.cv-ok{height:40px;padding:0 26px;border-radius:999px;border:0;background:var(--p);color:#fff;font-family:inherit;font-size:16px;font-weight:700}
