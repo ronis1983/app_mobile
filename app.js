@@ -1775,25 +1775,22 @@ function drawFree(page, pg, interactive) {
   });
 })();
 
-/* בורר צבע משלנו: גוון, עוצמה ובהירות בשלושה סליידרים עם תצוגה מקדימה. אפשר לראות מה בוחרים ישר בדף.
+/* בורר צבע משלנו: סליידר גוון אחד עם תצוגה מקדימה (לבן, שחור ואפורים יש בצבעים הבסיסיים). אפשר לראות מה בוחרים ישר בדף.
    הבורר המובנה של הדפדפן קשה לשימוש בטלפון */
 const hslHex = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, x = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + x(f(0)) + x(f(8)) + x(f(4)); };
 function colorPicker(wheel, onPick) {
   const box = document.createElement("div"); box.className = "cpick"; box.hidden = true;
   box.innerHTML = '<div class="cp-prev"></div>' +
     '<label>גוון<input type="range" class="cp-h" min="0" max="360" value="45"></label>' +
-    '<label>עוצמה<input type="range" class="cp-s" min="0" max="100" value="75"></label>' +
-    '<label>בהירות<input type="range" class="cp-l" min="8" max="95" value="55"></label>';
+    '<input type="hidden" class="cp-s" value="75"><input type="hidden" class="cp-l" value="58">';
   wheel.parentNode.insertAdjacentElement("afterend", box);
   const H = $(".cp-h", box), S = $(".cp-s", box), L = $(".cp-l", box), prev = $(".cp-prev", box);
   const paint = () => {
     const h = +H.value, sa = +S.value;
-    S.style.background = "linear-gradient(to right," + hslHex(h, 0, 55) + "," + hslHex(h, 100, 55) + ")";
-    L.style.background = "linear-gradient(to right,#000," + hslHex(h, sa, 50) + ",#fff)";
     prev.style.background = hslHex(h, sa, +L.value);
   };
   const pick = () => { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); };
-  [H, S, L].forEach(r => r.addEventListener("input", pick));
+  H.addEventListener("input", pick);
   const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); } };
   wheel.addEventListener("click", toggle);
   wheel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
