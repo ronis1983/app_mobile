@@ -2178,6 +2178,35 @@ function colorPicker(wheel, onPick) {
   $("#bg-tint").innerHTML = BG_SOLID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
   $("#bg-tex").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const o = pgNow().bg; setBg({ type: "texture", name: b.dataset.n, tint: (o && o.type === "texture" && o.tint) || "#ffffff" }); });
   $("#bg-tint").addEventListener("click", e => { const b = e.target.closest("button"), o = pgNow().bg; if (b && o && o.type === "texture") setBg({ ...o, tint: b.dataset.c }); });
+  // טפטפת: דגימת צבע מנקודה בתמונה שבדף
+  let pip = false, pipSwallow = false;
+  const pipEnd = () => { pip = false; $("#bg-pipette").classList.remove("on"); page.classList.remove("pipetting"); };
+  $("#bg-pipette").addEventListener("click", () => {
+    if (pip) { pipEnd(); return; }
+    if (!pgNow().ids.some(Boolean)) { toast("אין תמונה בדף לדגום ממנה"); return; }
+    pip = true; $("#bg-pipette").classList.add("on"); page.classList.add("pipetting"); toast("לחצו על נקודה בתמונה בדף");
+  });
+  function pipSample(x, y) {
+    const im = document.elementsFromPoint(x, y).find(n => n.tagName === "IMG" && page.contains(n));
+    if (!im || !im.naturalWidth) return null;
+    const r = im.getBoundingClientRect(); if (!r.width || !r.height) return null;
+    const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    const R = 3, c = document.createElement("canvas"); c.width = c.height = R * 2 + 1;
+    const cx = Math.round(fx * im.naturalWidth), cy = Math.round(fy * im.naturalHeight);
+    const k = Math.max(1, Math.round(im.naturalWidth / 120));          // ממוצע על חלון קטן, כדי לא לדגום גרגר בודד
+    c.getContext("2d").drawImage(im, cx - R * k, cy - R * k, (R * 2 + 1) * k, (R * 2 + 1) * k, 0, 0, R * 2 + 1, R * 2 + 1);
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let r0 = 0, g0 = 0, b0 = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { r0 += d[i]; g0 += d[i + 1]; b0 += d[i + 2]; n++; }
+    return "#" + [r0, g0, b0].map(v => Math.round(v / n).toString(16).padStart(2, "0")).join("");
+  }
+  page.addEventListener("pointerdown", e => {
+    if (!pip) return;
+    e.stopPropagation(); e.preventDefault();
+    const col = pipSample(e.clientX, e.clientY);
+    if (!col) { toast("לחצו על נקודה בתוך תמונה"); return; }
+    pipEnd(); pipSwallow = true; setTimeout(() => { pipSwallow = false; }, 400); setBg({ type: "color", color: col });
+  }, true);
+  page.addEventListener("click", e => { if (pip || pipSwallow) { e.stopPropagation(); e.preventDefault(); pipSwallow = false; } }, true);
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
   $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + swatches(FRAME_BASIC) + '<span class="wheel" id="fr-wheel" role="button" tabindex="0" aria-label="צבע אחר"></span>';

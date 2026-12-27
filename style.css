@@ -682,3 +682,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .covmode #page::after{display:none}
 .cv-empty-slot{color:#561d52;background:rgba(255,255,255,.75);border-color:#561d52;text-shadow:none}
 .covmode .slot.free .fx{display:none!important}
+
+#bg-pipette.on{background:var(--p);color:#fff}
+#page.pipetting{cursor:crosshair;outline:3px dashed var(--p);outline-offset:2px}
