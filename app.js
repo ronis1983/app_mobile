@@ -1933,7 +1933,7 @@ function drawFree(page, pg, interactive) {
       const gd = document.createElement("div"); gd.className = "cv-guide";
       const sp = pg.sp * 100, L = 50 - sp / 2;
       let h = '<i class="sb" style="left:' + L + '%;width:' + sp + '%"></i><i class="sl" style="left:' + L + '%"></i><i class="sl" style="left:' + (L + sp) + '%"></i>' +
-        '<b class="gl" style="left:' + (L / 2) + '%">חזית</b><b class="gl" style="left:' + (L + sp + L / 2) + '%">אחורה</b><b class="gv" style="left:50%">שדרה</b>';
+        '';
       if (pg.bl) h += '<i class="bz" style="left:0;top:0;bottom:0;width:' + pg.bl[0] * 100 + '%"></i><i class="bz" style="right:0;top:0;bottom:0;width:' + pg.bl[0] * 100 + '%"></i>' +
         '<i class="bz" style="left:' + pg.bl[0] * 100 + '%;right:' + pg.bl[0] * 100 + '%;top:0;height:' + pg.bl[1] * 100 + '%"></i><i class="bz" style="left:' + pg.bl[0] * 100 + '%;right:' + pg.bl[0] * 100 + '%;bottom:0;height:' + pg.bl[1] * 100 + '%"></i>';
       gd.innerHTML = h; page.appendChild(gd);
