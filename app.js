@@ -569,7 +569,7 @@ function applyPn() {
   $$("#dock button[data-pn]").forEach(b => b.classList.toggle("on", b.dataset.pn === pn));
   if (pn) { $("#tpanel").hidden = true; }
 }
-function setPn(n) { pn = pn === n ? null : n; applyPn(); const p = pn && $(PN_PANELS[pn]); if (p && p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+function setPn(n) { pn = pn === n ? null : n; if (pn && window.closeFreePanel) window.closeFreePanel(); applyPn(); const p = pn && $(PN_PANELS[pn]); if (p && p.scrollIntoView) p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 function closePn() { pn = null; applyPn(); }
 $$("#dock button[data-pn]").forEach(b => b.addEventListener("click", () => setPn(b.dataset.pn)));
 
@@ -1754,7 +1754,7 @@ function drawFree(page, pg, interactive) {
   }
   page.addEventListener("click", e => {
     if (!e.target.classList.contains("fe") || !e.target.parentNode.classList.contains("slot")) return;
-    syncPanel(); panel.hidden = false;
+    closePn(); syncPanel(); panel.hidden = false;      // במצב עריכת תמונה לא מציגים לוח אחר (תמונות, רקע, מסגרת)
     if (panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   $("#fp-size").addEventListener("input", e => zoomTo(Number(e.target.value)));
