@@ -950,9 +950,9 @@ function coverPop() {
 }
 ["#cover-pop-ok", "#cover-pop-x"].forEach(q => $(q).addEventListener("click", () => { $("#cover-pop").hidden = true; }));
 $("#cover-pop").addEventListener("click", e => { if (e.target.id === "cover-pop") $("#cover-pop").hidden = true; });
-$("#go-preview").addEventListener("click", () => { st.isCover = false; st.stash = null; autoDesign(); syncCoverPage(); show("s-preview"); renderAll(); histReset(); coverPop(); });
+$("#go-preview").addEventListener("click", () => { st.isCover = false; st.stash = null; autoDesign(); syncCoverPage(); show("s-preview"); renderAll(); histReset(); if (st.coverPg) enterCover(); coverPop(); });
 
-$("#go-manual").addEventListener("click", () => { st.isCover = false; st.stash = null; startManual(); syncCoverPage(); show("s-preview"); renderAll(); histReset(); coverPop(); });
+$("#go-manual").addEventListener("click", () => { st.isCover = false; st.stash = null; startManual(); syncCoverPage(); show("s-preview"); renderAll(); histReset(); if (st.coverPg) enterCover(); coverPop(); });
 $("#prev").addEventListener("click", () => {
   if (st.isCover) return;
   if (st.cur > 0) { st.cur--; renderAll(); } else if (st.coverPg) enterCover();
