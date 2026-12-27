@@ -706,4 +706,4 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 #cvph-pop .cvph-ph img{position:absolute;inset:0}
 #cvph-pop .cvph-ph{aspect-ratio:auto;height:auto}
 #cvph-pop .cvph-ph::before{content:"";display:block;padding-top:100%}
-.cv-slot.demo{opacity:.75;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cv-slot.demo{opacity:.9;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
