@@ -34,14 +34,9 @@ const FONTS = {
 };
 const TEXT_COLORS = ["#000000", "#ffffff", "#3f1440", "#561d52", "#c9a227", "#b3261e", "#1f5fbf", "#2e7d32"];
 const BG_SOLID = ["#ffffff", "#f6f1f7", "#fbeff3", "#fff7e0", "#e8f3ec", "#e6eefa", "#2a1829", "#1d1d1f"];
-const BG_GRAD = [["#fbeff3", "#f6f1f7"], ["#fff7e0", "#fbeff3"], ["#e6eefa", "#f6f1f7"], ["#e8f3ec", "#fff7e0"], ["#561d52", "#2a1829"], ["#c9a227", "#fff7e0"],
-  ["#ffd6e0", "#ffe9c9"], ["#ffe29a", "#ff9aa2"], ["#cdeac0", "#a0d8ef"], ["#a0d8ef", "#c9b6f2"], ["#f4a6c0", "#8e6fd0"], ["#1f5fbf", "#6ec6d9"],
-  ["#2e7d32", "#c8e6a0"], ["#e8d5b7", "#8b5a2b"], ["#ffffff", "#d9d9d9"], ["#3a3a3a", "#000000"], ["#d94f8c", "#ffb199"], ["#f6f1f7", "#c9a227"]];
-/* לוח צבעים מסודר: שורה של ניטרליים ואז 8 גוונים ב־4 עוצמות (פסטל עד עמוק), כדי שיהיה קל לבחור */
-const hslHex = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, x = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + x(f(0)) + x(f(8)) + x(f(4)); };
-const COLOR_GRID = ["#ffffff", "#f5ecd7", "#d9d9d9", "#8a8a8a", "#2a1829", "#000000", "#c9a227", "#561d52"]
-  .concat([[85, 90], [70, 78], [65, 56], [60, 36]].flatMap(([sat, lig]) => [355, 25, 48, 130, 175, 215, 270, 325].map(h => hslHex(h, sat, lig))));
-const swatches = () => COLOR_GRID.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע ' + col + '"></button>').join("");
+const BG_GRAD = [["#fbeff3", "#f6f1f7"], ["#fff7e0", "#fbeff3"], ["#e6eefa", "#f6f1f7"], ["#e8f3ec", "#fff7e0"], ["#561d52", "#2a1829"], ["#c9a227", "#fff7e0"]];
+const FRAME_BASIC = ["#ffffff", "#000000", "#c9a227", "#8b5a2b", "#561d52", "#d94f8c", "#1f5fbf"];
+const swatches = list => list.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע ' + col + '"></button>').join("");
 const TEXTURES = [["נייר","t01"],["אבן","t02"],["ג'ינס","t09"],["חול","t11"],["גרניט","t12"]];     // שם בתוכנה (בעברית), קובץ
 const texFile = name => { const t = TEXTURES.find(x => x[0] === name); return t ? t[1] : null; };
 const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.type === "texture" ? "" : bg.color || "";
@@ -1802,7 +1797,7 @@ function drawFree(page, pg, interactive) {
   // בניית הלוחות
   $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
   $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
-  $("#bg-solid").innerHTML = swatches() + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="bg-custom" value="#c9a227"></label>';
+  $("#bg-solid").innerHTML = swatches(BG_SOLID) + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="bg-custom" value="#c9a227"></label>';
   $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="מעבר צבעים"></button>').join("");
   $("#text-btn").addEventListener("click", () => {
     const pg = pgNow(); if (!pg.texts) pg.texts = [];
@@ -1870,7 +1865,7 @@ function drawFree(page, pg, interactive) {
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
-  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕ בלי מסגרת</button>' + swatches() + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="fr-custom" value="#c9a227"></label>';
+  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + swatches(FRAME_BASIC) + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="fr-custom" value="#c9a227"></label>';
   let frScope = "page";
   const selIdx = () => { const pg = pgNow(); if (pg.free) return fsel; return adjLive() && adj.pg === pg && !$("#adjust").hidden ? adj.i : -1; };
   const frCur = () => { const pg = pgNow(), i = frScope === "one" ? selIdx() : -1; return i >= 0 ? frameOf(pg, i) : pg.frame; };
