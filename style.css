@@ -573,3 +573,4 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .slot.free .fr{display:none;position:absolute;left:50%;top:-38px;margin-left:-45px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--p);color:var(--p);font-style:normal;font-size:16px;line-height:22px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;z-index:6}
 .slot.free .fr::after{content:"";position:absolute;inset:-8px}
 .slot.free.sel .fr{display:block}
+.sw{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
