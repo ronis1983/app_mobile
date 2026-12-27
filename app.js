@@ -152,8 +152,8 @@ function covCompose(box, c, photoUrl, showSlot) {
   const w = document.createElement("div"); w.className = "cv-comp";
   const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
   if (m && m.slot && (photoUrl || showSlot)) {
-    const sl = document.createElement("span"); photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
-    sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has";
+    const sl = document.createElement("span"); const isDemo = !photoUrl; photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
+    sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has" + (isDemo ? " demo" : "");
     sl.style.cssText = "left:" + m.slot[0] * 100 + "%;top:" + m.slot[1] * 100 + "%;width:" + m.slot[2] * 100 + "%;height:" + m.slot[3] * 100 + "%";
     if (photoUrl) sl.style.backgroundImage = "url(" + photoUrl + ")";
     w.appendChild(sl);
