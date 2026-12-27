@@ -43,7 +43,7 @@ const texFile = name => { const t = TEXTURES.find(x => x[0] === name); return t 
 const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.type === "texture" ? "" : bg.color || "";
 function paintBg(el, bg) {      // רקע הדף: צבע, מעבר צבעים או טקסטורה (אפור כפול צבע, כמו בתוכנה)
   if (bg && bg.type === "cover") {               // תמונת הכריכה נמתחת על כל הדף. כריכה עם חלון שקוף (רויאל) מצוירת מעל התמונות, ראו cv-ovl
-    el.style.background = bg.under ? "#fff" : "url(" + bg.src + ") center/100% 100% no-repeat"; el.style.backgroundBlendMode = ""; return;
+    el.style.background = bg.under ? "#fff" : "url(" + bg.src + ") " + (bg.fit ? bg.fit.o[0] * 100 + "% " + bg.fit.o[1] * 100 + "% / " + bg.fit.s * 100 + "% " + bg.fit.s * 100 + "%" : "center/100% 100%") + " no-repeat"; el.style.backgroundBlendMode = ""; return;
   }
   el.style.background = bgCss(bg);
   if (bg && bg.type === "texture" && texFile(bg.name)) {
@@ -127,6 +127,9 @@ $$("[data-back]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 let covData = null, covDraft = null;
 const covLoad = () => covData ? Promise.resolve(covData) : fetch("covers/covers.json").then(r => r.json()).then(d => (covData = d));
 const covTypes = () => (covData && covData.shapes[st.shape]) || [];
+/* שאטו בדמוי עור משתמש בתמונת הכריכה של ורסאי, והחלון שלו יוצא קצת מהקצה השמאלי והתחתון שלה (כך גם בתוכנה).
+   כדי שהעריכה תיראה הגיוני מגדילים את תמונת הכריכה מעט סביב הפינה הימנית-תחתונה. החלון עצמו, המידות וההדפסה לא משתנים */
+const covFit = (t, m) => t && m && t.id === "שאטו" && m.id === "דמוי עור" ? { s: 1.04, o: [0.94, 0.964] } : null;
 function covFind(c) {
   const t = c && covTypes().find(x => x.id === c.type);
   const m = t && t.materials.find(x => x.id === c.material);
@@ -151,6 +154,7 @@ function covCompose(box, c, photoUrl, showSlot) {
   if (!src) { box.textContent = ""; return; }
   const w = document.createElement("div"); w.className = "cv-comp";
   const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
+  const fit = covFit(t, m); if (fit) { img.style.transformOrigin = fit.o[0] * 100 + "% " + fit.o[1] * 100 + "%"; img.style.transform = "scale(" + fit.s + ")"; w.style.overflow = "hidden"; }
   if (m && m.slot && (photoUrl || showSlot)) {
     const sl = document.createElement("span"); const isDemo = !photoUrl; photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
     sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has" + (isDemo ? " demo" : "");
@@ -299,7 +303,7 @@ function syncCoverPage() {                      // יוצר או מעדכן את
   if (!pg || pg.key !== key) { pg = freePage(); pg.cover = true; pg.key = key; if (st.isCover) st.pages[0] = pg; }
   pg.ratio = cr; pg.slot = f.m && f.m.slot || null; pg.sp = (f.m && f.m.sp) || f.t.sp || 0; pg.bl = f.t.bl || null; pg.view = !!((f.m && f.m.view) || f.t.view);
   const src = (f.m && f.m.id === "כריכת תמונה") || f.t.id === "ספר" ? null : (f.col && f.col.img) || f.t.thumb;
-  pg.bg = src ? { type: "cover", src: "covers/" + src, under: !!(f.col && f.col.under) } : null;
+  pg.bg = src ? { type: "cover", src: "covers/" + src, under: !!(f.col && f.col.under), fit: covFit(f.t, f.m) } : null;
   // תמונות שבוטלו בגלריה יוצאות מהכריכה
   for (let i = pg.ids.length - 1; i >= 0; i--) {
     const p = pg.ids[i] && photoById(pg.ids[i]);
