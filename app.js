@@ -295,7 +295,7 @@ function syncCoverPage() {                      // יוצר או מעדכן את
   const cr = (f.m && f.m.cr) || f.t.cr || 1;
   if (!pg || pg.key !== key) { pg = freePage(); pg.cover = true; pg.key = key; if (st.isCover) st.pages[0] = pg; }
   pg.ratio = cr; pg.slot = f.m && f.m.slot || null; pg.view = !!((f.m && f.m.view) || f.t.view);
-  const src = f.m && f.m.id === "כריכת תמונה" ? null : (f.col && f.col.img) || f.t.thumb;
+  const src = (f.m && f.m.id === "כריכת תמונה") || f.t.id === "ספר" ? null : (f.col && f.col.img) || f.t.thumb;
   pg.bg = src ? { type: "cover", src: "covers/" + src, under: !!(f.col && f.col.under) } : null;
   // תמונות שבוטלו בגלריה יוצאות מהכריכה
   for (let i = pg.ids.length - 1; i >= 0; i--) {
