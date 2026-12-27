@@ -143,8 +143,8 @@ function covDefault(typeId, matId, cat) {     // כמו בתוכנה: הסוג, 
 }
 function covCompose(box, c, photoUrl, showSlot) {
   const { t, m, col } = covFind(c);
-  box.textContent = "";
-  const src = (col && col.img) || (t && t.thumb); if (!src) return;
+  const src = (col && col.img) || (t && t.thumb);
+  if (!src) { box.textContent = ""; return; }
   const w = document.createElement("div"); w.className = "cv-comp";
   const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
   if (m && m.slot && (photoUrl || showSlot)) {
@@ -154,7 +154,11 @@ function covCompose(box, c, photoUrl, showSlot) {
     if (photoUrl) sl.style.backgroundImage = "url(" + photoUrl + ")";
     w.appendChild(sl);
   }
-  box.appendChild(w);
+  // החלפה חלקה: הכריכה החדשה נטענת ברקע ורק אז מחליפה את הישנה (בלי הבהוב וקפיצת גובה)
+  const tk = box._tk = (box._tk || 0) + 1;
+  const swap = () => { if (box._tk !== tk) return; box.replaceChildren(w); box.style.minHeight = ""; };
+  if (box.firstChild) box.style.minHeight = box.offsetHeight + "px"; else w.classList.add("first");
+  if (img.decode) img.decode().then(swap, swap); else img.onload = img.onerror = swap;
 }
 const covLabel = c => { const { t } = covFind(c); return t ? t.name : ""; };
 const covSub = c => [c.material, c.color].filter(Boolean).join(" · ");
@@ -205,6 +209,7 @@ function covRender() {
     b.addEventListener("click", () => { covDraft.color = x.id; covRender(); });
     cols.appendChild(b);
   });
+  (m ? m.colors : []).forEach(x => { if (x.img) new Image().src = "covers/" + x.img; });   // טעינה מראש: מעבר מיידי בין צבעים
   const ph = st.cover && st.cover.photo && photoById(st.cover.photo);
   covCompose($("#cv-stage"), c, ph && ph.selected ? ph.thumb : "", true);
   $("#cv-photo-note").hidden = !(m && m.slot);

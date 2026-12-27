@@ -657,3 +657,6 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .cv-top .cv-stage{max-width:340px;width:100%;margin:0 auto}
 #cv-col-wrap{width:100%;max-width:340px;margin:0 auto;flex-direction:column}
 #cv-col-wrap .cv-cols{grid-template-columns:repeat(6,1fr);gap:9px}
+
+.cv-comp{animation:cvfade .22s ease-out}
+@keyframes cvfade{from{opacity:.4}to{opacity:1}}
