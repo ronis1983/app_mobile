@@ -499,6 +499,9 @@ function placeImg(img, box, c) {
 const bigScreen = () => window.innerWidth >= 700;
 
 /* מצייר דף אחד לתוך אלמנט. interactive = אפשר ללחוץ על משבצת */
+/* דף ריק שלא נגעו בו: רק אז מציגים את הסבר "דף ריק". ברגע שיש רקע, טקסט או מסגרת ההסבר נעלם */
+const pagePristine = pg => !pg.bg && !(pg.texts || []).length && !pg.frame && pg.round === undefined && !(pg.fr || []).some(Boolean);
+const dropEmptyHint = pg => { if (!pagePristine(pg)) $$("#page .page-empty").forEach(e => e.remove()); };
 function drawPage(page, pg, interactive, scale) {
   const sp = shp();
   const L = layoutFor(pg.n, st.shape, pg.v || 0);
@@ -520,7 +523,7 @@ function drawPage(page, pg, interactive, scale) {
   page.classList.toggle("tight", smart);
   let rowEl = null, rowLeft = 0, rowIdx = 0, k = 0;
   const todo = [];
-  if (pg.n === 0) {
+  if (pg.n === 0 && pagePristine(pg)) {
     const e = document.createElement("div");
     e.className = "page-empty"; e.style.gridArea = "a";
     e.innerHTML = '<span class="pe-t">' + (interactive ? (st.manual ? "דף ריק<br><small>מצב ידני: הוסיפו משבצות עם + למטה,<br>ואז בחרו תמונה במגש ומשבצת בדף.</small>" : "דף ריק<br><small>גררו לכאן תמונות מהמגש, או לחצו על תמונה כדי להוסיף אותה.<br>הדף יסתדר לבד.</small>") : "דף ריק") + "</span>";
@@ -1635,7 +1638,7 @@ function drawFree(page, pg, interactive) {
     }
     page.appendChild(el);
   });
-  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0"><span class="pe-t">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></span></div>';
+  if (!pg.ids.some(Boolean) && pagePristine(pg)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0"><span class="pe-t">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></span></div>';
 }
 (function freeGestures() {
   const page = $("#page"), ptrs = new Map();
@@ -1873,7 +1876,7 @@ function colorPicker(wheel, onPick) {
     }
   });
   // רקע
-  const setBg = bg => { const pg = pgNow(); pg.bg = bg; paintBg(page, bg); bgUi(); renderStrip(); queueSave(); };
+  const setBg = bg => { const pg = pgNow(); pg.bg = bg; paintBg(page, bg); dropEmptyHint(pg); bgUi(); renderStrip(); queueSave(); };
   const bgUi = window.bgUi = () => {
     const bg = pgNow() && pgNow().bg, isT = !!(bg && bg.type === "texture");
     $$("#bg-tex button").forEach(b => b.classList.toggle("sel", isT && b.dataset.n === bg.name));
@@ -1905,7 +1908,7 @@ function colorPicker(wheel, onPick) {
     } else if (frScope === "all") {
       st.pages.forEach(p => { p.frame = f; p.fr = null; });
     } else { pg.frame = f; pg.fr = null; }
-    st.pages.forEach(p => { if (p === pg) paintFrames($("#page"), pg); });
+    st.pages.forEach(p => { if (p === pg) paintFrames($("#page"), pg); }); dropEmptyHint(pg);
     if (frScope === "all") renderStripSafe();
     frUi(); queueSave();
   };
@@ -1926,7 +1929,7 @@ function colorPicker(wheel, onPick) {
       if (!pg.rr) pg.rr = []; pg.rr[i] = v;
     } else if (frScope === "all") st.pages.forEach(p => { p.round = v; p.rr = null; });
     else { pg.round = v; pg.rr = null; }
-    paintFrames($("#page"), pg); if (frScope === "all") renderStripSafe(); queueSave();
+    paintFrames($("#page"), pg); dropEmptyHint(pg); if (frScope === "all") renderStripSafe(); queueSave();
   });
   $("#fr-w").addEventListener("input", e => { const f = frCur(); setFrame({ color: f ? f.color : "#ffffff", w: Number(e.target.value) }); });
   colorPicker($("#bg-wheel"), hex => setBg({ type: "color", color: hex }));
