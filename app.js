@@ -2188,7 +2188,9 @@ function colorPicker(wheel, onPick) {
     pip = true; $("#bg-pipette").classList.add("on"); page.classList.add("pipetting"); toast("לחצו על נקודה בתמונה בדף");
   });
   function pipSample(x, y) {
-    const im = document.elementsFromPoint(x, y).find(n => n.tagName === "IMG" && page.contains(n));
+    const hit = n => { const r = n.getBoundingClientRect(), p = (n.parentNode && n.parentNode.getBoundingClientRect) ? n.parentNode.getBoundingClientRect() : r;   // התמונה מנותקת בחיתוך: נחשבת רק החלק הנראה בתוך המסגרת שלה
+      return x >= Math.max(r.left, p.left) && x <= Math.min(r.right, p.right) && y >= Math.max(r.top, p.top) && y <= Math.min(r.bottom, p.bottom); };
+    const im = [...page.querySelectorAll("img")].reverse().find(n => !n.closest(".cv-ovl") && hit(n));
     if (!im || !im.naturalWidth) return null;
     const r = im.getBoundingClientRect(); if (!r.width || !r.height) return null;
     const fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
