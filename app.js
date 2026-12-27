@@ -350,8 +350,9 @@ function applyProduct() {
   $("#cover-hint").hidden = st.product !== "album";
   $("#shape-title").textContent = col ? "צורת התמונה" : "צורת האלבום";
   $$(".only-single").forEach(x => { x.hidden = !col; });
-  const ok = col ? ["square", "portrait", "panorama", "landscape"] : ["square", "portrait", "panorama"];
+  const ok = col ? ["square", "portrait", "panorama", "landscape"] : ["square", "panorama"];      // אלבום עומד ("לאורך") מוסתר כרגע
   if (!ok.includes(st.shape)) st.shape = "square";
+  $$("#s-product .shape[data-shape=portrait]").forEach(x => { x.hidden = !col; });
   syncShapeChips(); coverUi();
 }
 $$("[data-product]").forEach(b => b.addEventListener("click", () => {
