@@ -585,3 +585,9 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .cpick input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--p)}
 .cpick .cp-h{background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
 .sw .wheel{background:conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#1e53e5,#d81b60,#e53935)}
+/* דף ריק: הרקע שנבחר נראה, והטקסט בתוך תווית לבנה כדי שיהיה קריא על כל צבע */
+.page-empty{background:transparent}
+.page-empty .pe-t{background:rgba(255,255,255,.88);padding:10px 14px;border-radius:12px}
+.page.drop .page-empty{background:rgba(241,228,240,.6)}
+.page.mini .page-empty{border:0}
+.page.mini .page-empty .pe-t{display:none}

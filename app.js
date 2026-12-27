@@ -523,7 +523,7 @@ function drawPage(page, pg, interactive, scale) {
   if (pg.n === 0) {
     const e = document.createElement("div");
     e.className = "page-empty"; e.style.gridArea = "a";
-    e.innerHTML = interactive ? (st.manual ? "דף ריק<br><small>מצב ידני: הוסיפו משבצות עם + למטה,<br>ואז בחרו תמונה במגש ומשבצת בדף.</small>" : "דף ריק<br><small>גררו לכאן תמונות מהמגש, או לחצו על תמונה כדי להוסיף אותה.<br>הדף יסתדר לבד.</small>") : "דף ריק";
+    e.innerHTML = '<span class="pe-t">' + (interactive ? (st.manual ? "דף ריק<br><small>מצב ידני: הוסיפו משבצות עם + למטה,<br>ואז בחרו תמונה במגש ומשבצת בדף.</small>" : "דף ריק<br><small>גררו לכאן תמונות מהמגש, או לחצו על תמונה כדי להוסיף אותה.<br>הדף יסתדר לבד.</small>") : "דף ריק") + "</span>";
     page.appendChild(e);
   }
   pg.ids.forEach((id, i) => {
@@ -1635,7 +1635,7 @@ function drawFree(page, pg, interactive) {
     }
     page.appendChild(el);
   });
-  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></div>';
+  if (!pg.ids.some(Boolean)) page.innerHTML = '<div class="page-empty" style="position:absolute;inset:0"><span class="pe-t">דף ריק<br><small>לחצו על תמונה במגש למטה כדי להוסיף אותה לדף.<br>אחר כך גררו אותה והגדילו או הקטינו.</small></span></div>';
 }
 (function freeGestures() {
   const page = $("#page"), ptrs = new Map();
@@ -1873,7 +1873,7 @@ function colorPicker(wheel, onPick) {
     }
   });
   // רקע
-  const setBg = bg => { const pg = pgNow(); pg.bg = bg; paintBg(page, bg); bgUi(); queueSave(); };
+  const setBg = bg => { const pg = pgNow(); pg.bg = bg; paintBg(page, bg); bgUi(); renderStrip(); queueSave(); };
   const bgUi = window.bgUi = () => {
     const bg = pgNow() && pgNow().bg, isT = !!(bg && bg.type === "texture");
     $$("#bg-tex button").forEach(b => b.classList.toggle("sel", isT && b.dataset.n === bg.name));
