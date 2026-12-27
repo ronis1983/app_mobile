@@ -1637,7 +1637,6 @@ function drawFree(page, pg, interactive) {
       ["t", "b", "l", "r"].forEach(k => { const e = document.createElement("i"); e.className = "fs"; e.dataset.s = k; el.appendChild(e); });
       const x = document.createElement("i"); x.className = "fx"; x.setAttribute("aria-label", "הסרת התמונה"); x.textContent = "×"; el.appendChild(x);
       const ed = document.createElement("i"); ed.className = "fe"; ed.setAttribute("aria-label", "עריכת התמונה"); ed.textContent = "✎"; el.appendChild(ed);
-      const ro = document.createElement("i"); ro.className = "fr"; ro.setAttribute("aria-label", "סיבוב התמונה"); ro.textContent = "↻"; el.appendChild(ro);
     }
     page.appendChild(el);
   });
@@ -1755,14 +1754,7 @@ function drawFree(page, pg, interactive) {
     put(fsel, { ...b, cl: x0, cr: 1 - x0 - w, ct: y0, cb: 1 - y0 - hh });
     $("#fp-size").value = v; queueSave();
   }
-  page.addEventListener("click", async e => {
-    if (e.target.classList.contains("fr") && e.target.parentNode.classList.contains("slot")) {
-      const id = pgNow().ids[Number(e.target.parentNode.dataset.i)]; if (!id) return;
-      const wasOpen = !panel.hidden;
-      await rotateInPages(id);
-      if (wasOpen) { syncPanel(); panel.hidden = false; }
-      return;
-    }
+  page.addEventListener("click", e => {
     if (!e.target.classList.contains("fe") || !e.target.parentNode.classList.contains("slot")) return;
     syncPanel(); panel.hidden = false;
     if (panel.scrollIntoView) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1772,7 +1764,9 @@ function drawFree(page, pg, interactive) {
   $("#fp-out").addEventListener("click", () => { const b = pgNow().free[fsel]; if (b) zoomTo(1 / srcW(b) / 1.15); });
   $("#fp-done").addEventListener("click", closePanel);
   $("#fp-replace").addEventListener("click", () => { if (fsel < 0) return; openSheet(fsel); setSheetMode("pick"); });
-  $("#fp-rotate").addEventListener("click", async () => { const id = fsel >= 0 && pgNow().ids[fsel]; if (!id) return; await rotateInPages(id); syncPanel(); panel.hidden = false; });
+  const fpXform = kind => async () => { const id = fsel >= 0 && pgNow().ids[fsel]; if (!id) return; await transformPhoto(id, kind); syncPanel(); panel.hidden = false; };
+  $("#fp-rotate").addEventListener("click", fpXform("rot"));
+  $("#fp-flip").addEventListener("click", fpXform("flip"));
   $("#fp-reset").addEventListener("click", () => {
     const pg = pgNow(), b = pg.free && pg.free[fsel]; if (!b) return;
     const F = fFull(b, arOf(pg.ids[fsel])), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -1808,7 +1802,7 @@ function drawFree(page, pg, interactive) {
   // בניית הלוחות
   $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
   $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
-  $("#bg-solid").innerHTML = swatches() + '<label class="wheel" aria-label="צבע אחר"><span>🎨 צבע אחר</span><input type="color" id="bg-custom" value="#c9a227"></label>';
+  $("#bg-solid").innerHTML = swatches() + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="bg-custom" value="#c9a227"></label>';
   $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="מעבר צבעים"></button>').join("");
   $("#text-btn").addEventListener("click", () => {
     const pg = pgNow(); if (!pg.texts) pg.texts = [];
@@ -1876,7 +1870,7 @@ function drawFree(page, pg, interactive) {
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
   $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
-  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕ בלי מסגרת</button>' + swatches() + '<label class="wheel" aria-label="צבע אחר"><span>🎨 צבע אחר</span><input type="color" id="fr-custom" value="#c9a227"></label>';
+  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕ בלי מסגרת</button>' + swatches() + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="fr-custom" value="#c9a227"></label>';
   let frScope = "page";
   const selIdx = () => { const pg = pgNow(); if (pg.free) return fsel; return adjLive() && adj.pg === pg && !$("#adjust").hidden ? adj.i : -1; };
   const frCur = () => { const pg = pgNow(), i = frScope === "one" ? selIdx() : -1; return i >= 0 ? frameOf(pg, i) : pg.frame; };
@@ -2027,9 +2021,9 @@ function bindHandle(el) {
 
 
 
-/* ---------- סיבוב תמונה (90° בכל לחיצה, עם כיוון השעון) ---------- */
-async function rotBlob(blob, k, q) {
-  if (!k) return blob;
+/* ---------- סיבוב והיפוך תמונה (חלק מעריכת התמונה). הסיבוב 90° עם כיוון השעון, ההיפוך שיקוף שמאל־ימין ---------- */
+async function xformBlob(blob, k, flip, q) {
+  if (!k && !flip) return blob;
   const src = await decode(blob);
   try {
     const w = src.width, h = src.height, sc = Math.min(1, Math.sqrt(16e6 / (w * h)));   // מגבלת קנבס בטלפונים
@@ -2039,35 +2033,41 @@ async function rotBlob(blob, k, q) {
     const cx = cv.getContext("2d");
     cx.imageSmoothingQuality = "high";
     cx.translate(cv.width / 2, cv.height / 2); cx.rotate(k * Math.PI / 2);
+    if (flip) cx.scale(-1, 1);
     cx.drawImage(src, -sw / 2, -sh / 2, sw, sh);
     const out = await toBlob(cv, q);
     cv.width = cv.height = 1;
     return out;
   } finally { if (src.close) src.close(); }
 }
-/* k = כמה רבעי סיבוב מהמקור. המקור נשמר כדי שאפשר יהיה לבטל ולא לאבד איכות */
-async function setRot(p, k) {
-  if (!p.blob0) { p.blob0 = p.blob; p.thumbBlob0 = p.thumbBlob; p.ar0 = p.ar; p.rot = 0; }
-  p.blob = await rotBlob(p.blob0, k, 0.9);
-  p.thumbBlob = await rotBlob(p.thumbBlob0, k, 0.82);
+/* k = רבעי סיבוב, flip = משוקפת. תמיד מחושב מהמקור, כך אפשר לבטל בלי לאבד איכות */
+async function setXform(p, k, flip) {
+  if (!p.blob0) { p.blob0 = p.blob; p.thumbBlob0 = p.thumbBlob; p.ar0 = p.ar; p.rot = 0; p.flip = false; }
+  p.blob = await xformBlob(p.blob0, k, flip, 0.9);
+  p.thumbBlob = await xformBlob(p.thumbBlob0, k, flip, 0.82);
   URL.revokeObjectURL(p.thumb); p.thumb = URL.createObjectURL(p.thumbBlob);
-  p.ar = k % 2 ? 1 / p.ar0 : p.ar0; p.rot = k;
+  p.ar = k % 2 ? 1 / p.ar0 : p.ar0; p.rot = k; p.flip = !!flip;
   savedIds.delete(p.id);            // יישמר מחדש בשמירה הבאה
 }
-/* מסובב את התמונה בכל הדפים שבהם היא מופיעה, ומתאים את המשבצות לצורה החדשה */
-async function rotateInPages(id) {
+const xCode = p => (p.rot || 0) + (p.flip ? 4 : 0);
+/* kind: "rot" או "flip". מחיל על התמונה בכל הדפים שבהם היא מופיעה, ומתאים את המשבצות */
+async function transformPhoto(id, kind) {
   const p = photoById(id); if (!p) return;
   busyOn(true);
   try {
-    await setRot(p, (((p.rot || 0) + 1) % 4));
-  } catch (e) { busyOn(false); toast("הסיבוב נכשל"); return; }
+    let k = p.rot || 0, f = !!p.flip;
+    if (kind === "rot") k = (k + 1) % 4; else { f = !f; k = (4 - k) % 4; }     // שיקוף של התצוגה = שיקוף המקור וסיבוב הפוך
+    await setXform(p, k, f);
+  } catch (e) { busyOn(false); toast("הפעולה נכשלה"); return; }
   busyOn(false);
   st.pages.forEach(pg => pg.ids.forEach((x, i) => {
     if (x !== id) return;
     pg.crops[i] = null;
     if (pg.free && pg.free[i]) {
-      const b = pg.free[i], R = fR(), ar = arOf(id), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-      let w = Math.min(b.h * R * 1, 0.95), hh = w * R / ar;           // הגובה הישן הופך לרוחב
+      const b = pg.free[i];
+      if (kind === "flip") { pg.free[i] = { ...b, cl: b.cr, cr: b.cl }; return; }
+      const R = fR(), ar = arOf(id), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      let w = Math.min(b.h * R, 0.95), hh = w * R / ar;           // הגובה הישן הופך לרוחב
       if (hh > 0.95) { hh = 0.95; w = hh * ar / R; }
       pg.free[i] = { x: Math.max(0, Math.min(1 - w, cx - w / 2)), y: Math.max(0, Math.min(1 - hh, cy - hh / 2)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 };
     }
@@ -2077,20 +2077,20 @@ async function rotateInPages(id) {
 const busyOn = on => { const b = $("#busy"); if (b) { $("#busy-n").textContent = ""; b.hidden = !on; } };
 $("#sheet-rotate").addEventListener("click", async () => {
   const id = st.pages[st.cur].ids[st.sheetSlot]; if (!id) return;
-  await rotateInPages(id);
+  await transformPhoto(id, "rot");
   $("#sheet-one").src = photoById(id).thumb;
 });
 $("#adj-rotate").addEventListener("click", async () => {
   if (!adjLive()) return;
   const i = adj.i, id = adj.pg.ids[i]; if (!id) return;
   $("#adjust").hidden = true; adj.box = null;
-  await rotateInPages(id);
+  await transformPhoto(id, "rot");
   st.sheetSlot = i; openAdjust();
 });
 
 /* ---------- ביטול הפעולה האחרונה ---------- */
 const hist = { stack: [], head: null };
-const histKey = () => JSON.stringify({ p: st.pages, m: !!st.manual, r: Object.fromEntries(st.photos.filter(x => x.rot).map(x => [x.id, x.rot])) });
+const histKey = () => JSON.stringify({ p: st.pages, m: !!st.manual, r: Object.fromEntries(st.photos.filter(x => xCode(x)).map(x => [x.id, xCode(x)])) });
 function histReset() { hist.stack = []; hist.head = st.pages.length ? { k: histKey(), c: st.cur } : null; }
 function histCheck() {
   if (!st.pages.length) return;
@@ -2107,7 +2107,7 @@ async function undoLast() {
   if (!prev) { toast("אין מה לבטל"); return; }
   const o = JSON.parse(prev.k);
   st.pages = o.p; st.manual = !!o.m; st.cur = Math.max(0, Math.min(prev.c, o.p.length - 1));
-  for (const p of st.photos) { const want = o.r[p.id] || 0; if ((p.rot || 0) !== want) { try { await setRot(p, want); } catch (e) {} } }
+  for (const p of st.photos) { const want = o.r[p.id] || 0; if (xCode(p) !== want) { try { await setXform(p, want % 4, want >= 4); } catch (e) {} } }
   hist.head = { k: histKey(), c: st.cur };
   closeSheet(); $("#adjust").hidden = true; fsel = -1; tsel = -1;
   renderGrid(); renderAll(); updatePickUi();
