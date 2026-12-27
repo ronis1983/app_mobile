@@ -152,8 +152,8 @@ function covCompose(box, c, photoUrl, showSlot) {
   const w = document.createElement("div"); w.className = "cv-comp";
   const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
   if (m && m.slot && (photoUrl || showSlot)) {
-    const sl = document.createElement("span");
-    sl.className = "cv-slot" + (col && col.under ? " under" : "") + (photoUrl ? " has" : "");
+    const sl = document.createElement("span"); photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
+    sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has";
     sl.style.cssText = "left:" + m.slot[0] * 100 + "%;top:" + m.slot[1] * 100 + "%;width:" + m.slot[2] * 100 + "%;height:" + m.slot[3] * 100 + "%";
     if (photoUrl) sl.style.backgroundImage = "url(" + photoUrl + ")";
     w.appendChild(sl);
@@ -257,6 +257,8 @@ function coverPhotoPop() {                     // בחירת התמונה לחל
     grid.appendChild(b);
   });
   $("#cvph-pop").hidden = false;
+  grid.style.gridAutoRows = Math.floor((grid.clientWidth - 16) / 3) + "px";      // משבצות ריבועיות גם כשיש עשרות תמונות
+  const on = grid.querySelector(".sel"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "center" });
 }
 $("#cvph-x").addEventListener("click", () => { $("#cvph-pop").hidden = true; });
 $("#cvph-skip").addEventListener("click", () => { st.cover.photo = null; st.cover.skipPhoto = true; $("#cvph-pop").hidden = true; afterCoverPhoto(); });
