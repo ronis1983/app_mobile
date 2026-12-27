@@ -195,32 +195,47 @@ function covRender() {
   covCompose($("#cv-stage"), c, ph && ph.selected ? ph.thumb : "", true);
   $("#cv-photo-note").hidden = !(m && m.slot);
 }
-async function openCover() {
+let covFrom = "s-product";
+function openCoverView() {
+  const f = covFind(st.cover); if (!f.t) return;
+  covCompose($("#cvview-stage"), st.cover, covPhoto() ? covPhoto().thumb : "", true);
+  $("#cvview-sub").textContent = covLabel(st.cover) + (covSub(st.cover) ? " · " + covSub(st.cover) : "");
+  const pb = $("#cvview-photo"); pb.hidden = !(f.m && f.m.slot);
+  pb.textContent = covPhoto() ? "החלפת תמונת הכריכה" : "בחירת תמונה לכריכה";
+  $("#cvview-pop").hidden = false;
+}
+$("#cvview-x").addEventListener("click", () => { $("#cvview-pop").hidden = true; });
+$("#cvview-photo").addEventListener("click", () => { $("#cvview-pop").hidden = true; coverPhotoPop(); });
+$("#cvview-chg").addEventListener("click", () => { $("#cvview-pop").hidden = true; openCover("s-preview"); });
+async function openCover(from) {
+  covFrom = typeof from === "string" ? from : "s-product";
+  $("#s-cover .back").dataset.back = covFrom;
   try { await covLoad(); } catch (e) { return; }
   covDraft = st.cover ? { type: st.cover.type, material: st.cover.material, color: st.cover.color } : covDefault();
   if (!covDraft) return;
   show("s-cover"); covRender();
 }
-$("#cv-pick").addEventListener("click", openCover);
-$("#cv-sum").addEventListener("click", openCover);
+$("#cv-pick").addEventListener("click", () => openCover());
+$("#cv-sum").addEventListener("click", () => openCover());
 $("#cv-later").addEventListener("click", () => { st.cover = null; coverUi(); queueSave(); });
 $("#cv-ok").addEventListener("click", () => {
   const old = st.cover, same = old && old.type === covDraft.type && old.material === covDraft.material;
   st.cover = Object.assign({}, covDraft, { photo: same ? old.photo : null, skipPhoto: same ? !!old.skipPhoto : false });
-  show("s-product"); coverUi(); queueSave();
+  show(covFrom); coverUi(); queueSave();
+  if (covFrom === "s-preview") { renderStrip(); coverPop(); }
 });
 function coverPhotoPop() {                     // בחירת התמונה לחלון הכריכה, מתוך התמונות שנבחרו לאלבום
   const grid = $("#cvph-grid"); grid.textContent = "";
   st.photos.filter(p => p.selected).forEach(p => {
     const b = document.createElement("button"); b.type = "button"; b.className = "cvph-ph" + (st.cover.photo === p.id ? " sel" : "");
     const im = new Image(); im.alt = ""; im.src = p.thumb; b.appendChild(im);
-    b.addEventListener("click", () => { st.cover.photo = p.id; st.cover.skipPhoto = false; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); queueSave(); });
+    b.addEventListener("click", () => { st.cover.photo = p.id; st.cover.skipPhoto = false; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); renderStrip(); queueSave(); });
     grid.appendChild(b);
   });
   $("#cvph-pop").hidden = false;
 }
 $("#cvph-x").addEventListener("click", () => { $("#cvph-pop").hidden = true; });
-$("#cvph-skip").addEventListener("click", () => { st.cover.photo = null; st.cover.skipPhoto = true; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); queueSave(); });
+$("#cvph-skip").addEventListener("click", () => { st.cover.photo = null; st.cover.skipPhoto = true; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); renderStrip(); queueSave(); });
 const COVER_NOTE_HTML = $("#cover-note").innerHTML;
 function renderCoverNote() {                   // מסך השליחה: הכריכה שנבחרה (או ההסבר הרגיל)
   const box = $("#cover-note"); box.hidden = st.product !== "album";
@@ -723,6 +738,16 @@ function renderPage() {
 function renderStrip() {
   const s = $("#strip"); s.innerHTML = "";
   s.style.setProperty("--r", String(shp().ratio));
+  const cf = st.product === "album" && st.cover && covFind(st.cover);
+  if (cf && cf.t) {                           // הדף הראשון הוא הכריכה שנבחרה
+    const cb = document.createElement("button"); cb.className = "cvtile"; cb.setAttribute("aria-label", "הכריכה");
+    const th = document.createElement("span"); th.className = "th"; cb.appendChild(th);
+    const box = document.createElement("span"); box.className = "cv-box"; th.appendChild(box);
+    covCompose(box, st.cover, covPhoto() ? covPhoto().thumb : "", true);
+    const num = document.createElement("span"); num.className = "num"; num.textContent = "כריכה"; cb.appendChild(num);
+    cb.addEventListener("click", openCoverView);
+    s.appendChild(cb);
+  }
   st.pages.forEach((pg, i) => {
     const b = document.createElement("button");
     b.className = (i === st.cur ? "cur " : "") + (pageHasPhotos(pg) ? "" : "blank");

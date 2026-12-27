@@ -634,3 +634,10 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .cvph-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .cvph-ph.sel{border-color:var(--p)}
 .cover-note .cv-ph-btn{margin-top:8px;height:42px;font-size:15px}
+
+/* הכריכה כדף הראשון ברצועה */
+.strip button.cvtile .th{aspect-ratio:auto;display:flex;align-items:center;background:#f1ecf1;box-shadow:0 0 0 1.5px var(--p)}
+.cv-box{display:block;width:100%}
+.strip button.cvtile .num{font-size:12px;padding:0 8px;background:#f1e3f0;color:var(--p)}
+.cvview-box small{color:var(--mut);font-size:13.5px}
+.cvview-box .cv-stage{margin:0}
