@@ -1570,11 +1570,13 @@ function renderBook() {
   if (pg.cover) {                              // הכריכה מוצגת לבדה, בגודל שלה
     const el = $("#bk-r"); el.innerHTML = ""; el.className = "half"; $("#bk-l").style.display = "none";
     el.style.width = bkDim.W + "px"; el.style.height = bkDim.H + "px"; el.style.right = "0"; el.style.borderRadius = "8px";
+    $("#spread").querySelector(".spine").style.display = "none";
     const inner = document.createElement("div"); inner.className = "page bk"; inner.style.cssText = "position:absolute;top:0;left:0";
     el.appendChild(inner); drawPage(inner, pg, false, Math.max(1, bkDim.W / 350));
     inner.style.maxWidth = "none"; inner.style.width = bkDim.W + "px"; inner.style.height = bkDim.H + "px"; inner.style.aspectRatio = "auto"; fitTexts(inner);
   } else {
     $("#bk-l").style.display = ""; $("#bk-r").style.borderRadius = "";
+    $("#spread").querySelector(".spine").style.display = "";
     renderHalf($("#bk-r"), pg, "r");
     renderHalf($("#bk-l"), pg, "l");
   }
