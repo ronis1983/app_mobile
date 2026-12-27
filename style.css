@@ -688,3 +688,11 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 #bg-pipette{background:#fff;font-size:16px;line-height:1}
 #bg-solid{grid-template-columns:repeat(10,1fr)}
 #bg-pipette{font-size:14px;padding:0}
+
+.cv-guide{position:absolute;inset:0;pointer-events:none;z-index:40}
+.cv-guide i,.cv-guide b{position:absolute}
+.cv-guide .sb{top:0;bottom:0;background:rgba(86,29,82,.16)}
+.cv-guide .sl{top:0;bottom:0;width:0;border-left:1.5px dashed rgba(86,29,82,.8)}
+.cv-guide .bz{background:rgba(86,29,82,.12)}
+.cv-guide .gl{top:6px;transform:translateX(-50%);font-size:12px;font-weight:700;color:#561d52;background:rgba(255,255,255,.85);padding:1px 8px;border-radius:10px;white-space:nowrap}
+.cv-guide .gv{top:50%;transform:translate(-50%,-50%);writing-mode:vertical-rl;font-size:11px;font-weight:700;color:#561d52;background:rgba(255,255,255,.85);padding:6px 1px;border-radius:8px}

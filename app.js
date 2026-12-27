@@ -294,7 +294,7 @@ function syncCoverPage() {                      // יוצר או מעדכן את
   let pg = coverNow();
   const cr = (f.m && f.m.cr) || f.t.cr || 1;
   if (!pg || pg.key !== key) { pg = freePage(); pg.cover = true; pg.key = key; if (st.isCover) st.pages[0] = pg; }
-  pg.ratio = cr; pg.slot = f.m && f.m.slot || null; pg.view = !!((f.m && f.m.view) || f.t.view);
+  pg.ratio = cr; pg.slot = f.m && f.m.slot || null; pg.sp = (f.m && f.m.sp) || f.t.sp || 0; pg.bl = f.t.bl || null; pg.view = !!((f.m && f.m.view) || f.t.view);
   const src = (f.m && f.m.id === "כריכת תמונה") || f.t.id === "ספר" ? null : (f.col && f.col.img) || f.t.thumb;
   pg.bg = src ? { type: "cover", src: "covers/" + src, under: !!(f.col && f.col.under) } : null;
   // תמונות שבוטלו בגלריה יוצאות מהכריכה
@@ -1928,6 +1928,15 @@ function drawFree(page, pg, interactive) {
       const eb = document.createElement("button"); eb.type = "button"; eb.className = "cv-empty-slot";
       eb.style.cssText = "left:" + pg.slot[0] * 100 + "%;top:" + pg.slot[1] * 100 + "%;width:" + pg.slot[2] * 100 + "%;height:" + pg.slot[3] * 100 + "%";
       eb.textContent = "+ תמונה"; eb.addEventListener("click", coverPhotoPop); page.appendChild(eb);
+    }
+    if (interactive && pg.sp) {                  // קווי עזר: חזית (שמאל), שדרה (אמצע), אחורה (ימין). לא נשלחים ולא מודפסים
+      const gd = document.createElement("div"); gd.className = "cv-guide";
+      const sp = pg.sp * 100, L = 50 - sp / 2;
+      let h = '<i class="sb" style="left:' + L + '%;width:' + sp + '%"></i><i class="sl" style="left:' + L + '%"></i><i class="sl" style="left:' + (L + sp) + '%"></i>' +
+        '<b class="gl" style="left:' + (L / 2) + '%">חזית</b><b class="gl" style="left:' + (L + sp + L / 2) + '%">אחורה</b><b class="gv" style="left:50%">שדרה</b>';
+      if (pg.bl) h += '<i class="bz" style="left:0;top:0;bottom:0;width:' + pg.bl[0] * 100 + '%"></i><i class="bz" style="right:0;top:0;bottom:0;width:' + pg.bl[0] * 100 + '%"></i>' +
+        '<i class="bz" style="left:' + pg.bl[0] * 100 + '%;right:' + pg.bl[0] * 100 + '%;top:0;height:' + pg.bl[1] * 100 + '%"></i><i class="bz" style="left:' + pg.bl[0] * 100 + '%;right:' + pg.bl[0] * 100 + '%;bottom:0;height:' + pg.bl[1] * 100 + '%"></i>';
+      gd.innerHTML = h; page.appendChild(gd);
     }
     if (pg.bg && pg.bg.under) { const ov = document.createElement("div"); ov.className = "cv-ovl"; ov.style.backgroundImage = "url(" + pg.bg.src + ")"; page.appendChild(ov); }
     return;
