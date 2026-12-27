@@ -130,9 +130,14 @@ function covFind(c) {
   return { t, m, col };
 }
 const covPhoto = () => { const p = st.cover && st.cover.photo && photoById(st.cover.photo); return p && p.selected ? p : null; };
-function covDefault(typeId, matId) {          // כמו בתוכנה: הסוג, החומר הראשון והצבע "חום" (או הראשון)
+/* קטגוריות: דמוי עור, בדים (קטיפה ופשתן), בוק, ספר */
+const COV_CATS = [["leather", "דמוי עור"], ["fabric", "בדים"], ["book", "בוק"], ["seph", "ספר"]];
+const catOf = (t, m) => t.id === "בוק" ? "book" : t.id === "ספר" ? "seph" : m && m.id === "דמוי עור" ? "leather" : "fabric";
+const typeCats = t => t.materials.length ? t.materials.map(m => catOf(t, m)) : [catOf(t, null)];
+const matsIn = (t, cat) => t.materials.filter(m => !cat || catOf(t, m) === cat);
+function covDefault(typeId, matId, cat) {     // כמו בתוכנה: הסוג, החומר הראשון והצבע "חום" (או הראשון)
   const t = covTypes().find(x => x.id === typeId) || covTypes()[0]; if (!t) return null;
-  const m = t.materials.find(x => x.id === matId) || t.materials[0];
+  const ms = matsIn(t, cat), m = ms.find(x => x.id === matId) || ms[0] || t.materials[0];
   const col = m && (m.colors.find(x => x.id === "חום") || m.colors[0]);
   return { type: t.id, material: m ? m.id : "", color: col ? col.id : "" };
 }
@@ -168,19 +173,28 @@ function coverUi() {                           // מסך המוצר: שתי הא
 }
 function covRender() {
   const c = covDraft, { t, m, col } = covFind(c);
+  const cat = t ? catOf(t, m) : "leather";
+  const cats = $("#cv-cats"); cats.textContent = "";
+  COV_CATS.forEach(([id, label]) => {
+    const first = covTypes().find(x => typeCats(x).includes(id)); if (!first) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "cv-cat" + (id === cat ? " sel" : ""); b.textContent = label;
+    b.addEventListener("click", () => { covDraft = covDefault(first.id, null, id); covRender(); });
+    cats.appendChild(b);
+  });
   const types = $("#cv-types"); types.textContent = "";
-  covTypes().forEach(x => {
+  covTypes().filter(x => typeCats(x).includes(cat)).forEach(x => {
     const b = document.createElement("button"); b.type = "button"; b.className = "cv-type" + (x.id === c.type ? " sel" : "");
     if (x.thumb) { const im = new Image(); im.alt = ""; im.src = "covers/" + x.thumb; b.appendChild(im); }
     const sp = document.createElement("span"); sp.textContent = x.name; b.appendChild(sp);
-    b.addEventListener("click", () => { covDraft = covDefault(x.id); covRender(); });
+    b.addEventListener("click", () => { covDraft = covDefault(x.id, null, cat); covRender(); });
     types.appendChild(b);
   });
   const mats = $("#cv-mats"); mats.textContent = "";
-  $("#cv-mat-wrap").hidden = !t || t.materials.length < 2;
-  (t ? t.materials : []).forEach(x => {
+  const mlist = t ? matsIn(t, cat) : [];
+  $("#cv-mat-wrap").hidden = mlist.length < 2;
+  mlist.forEach(x => {
     const b = document.createElement("button"); b.type = "button"; b.className = "cv-mat" + (x.id === c.material ? " sel" : ""); b.textContent = x.id;
-    b.addEventListener("click", () => { covDraft = covDefault(c.type, x.id); covRender(); });
+    b.addEventListener("click", () => { covDraft = covDefault(c.type, x.id, cat); covRender(); });
     mats.appendChild(b);
   });
   const cols = $("#cv-cols"); cols.textContent = "";
