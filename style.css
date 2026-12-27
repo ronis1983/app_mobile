@@ -592,3 +592,5 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .page.mini .page-empty{border:0}
 .page.mini .page-empty .pe-t{display:none}
 .ver{margin:6px 0 0;text-align:center;font-size:11px;color:#b3a3b1}
+/* הדף נשאר צמוד למעלה בזמן שגוללים בלוחות הכלים (רקע, מסגרת, טקסט), כדי לראות את השינוי בזמן אמת */
+#s-preview .pagebox{position:sticky;top:env(safe-area-inset-top,0px);z-index:7;margin-top:0;padding:8px 0 8px;background:var(--bg)}
