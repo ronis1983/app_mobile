@@ -660,3 +660,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 
 .cv-comp{animation:cvfade .22s ease-out}
 @keyframes cvfade{from{opacity:.4}to{opacity:1}}
+/* נקודות צבע קטנות יותר */
+#cv-col-wrap .cv-cols{grid-template-columns:repeat(auto-fill,34px);justify-content:center;gap:10px}
+.cv-col{border-width:1.5px}
+.cv-col.sel{border-width:2.5px}
