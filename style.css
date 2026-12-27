@@ -575,3 +575,13 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 /* כל העיגולים באותו גודל: צבעים, טקסטורות ומעברי צבע */
 .tx{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:100%;max-width:400px;margin-left:auto;margin-right:auto}
 .tx button,#bg-grad button{width:100%;height:auto;aspect-ratio:1;border-radius:50%}
+/* בורר צבע חופשי */
+.cpick{display:flex;flex-direction:column;gap:8px;width:100%;max-width:400px;margin:8px auto 0;padding:10px;background:#fff;border:1.5px solid #e6cfe4;border-radius:14px;direction:rtl}
+.cpick[hidden]{display:none}
+.cpick .cp-prev{height:34px;border-radius:10px;border:2px solid #d8cbd6}
+.cpick label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--pd)}
+.cpick input[type=range]{flex:1;height:22px;border-radius:11px;direction:ltr;-webkit-appearance:none;appearance:none;border:1.5px solid #d8cbd6}
+.cpick input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--p);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cpick input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--p)}
+.cpick .cp-h{background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.sw .wheel{background:conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#1e53e5,#d81b60,#e53935)}

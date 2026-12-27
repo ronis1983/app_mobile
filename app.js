@@ -1772,6 +1772,30 @@ function drawFree(page, pg, interactive) {
   });
 })();
 
+/* בורר צבע משלנו: גוון, עוצמה ובהירות בשלושה סליידרים עם תצוגה מקדימה. אפשר לראות מה בוחרים ישר בדף.
+   הבורר המובנה של הדפדפן קשה לשימוש בטלפון */
+const hslHex = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, x = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + x(f(0)) + x(f(8)) + x(f(4)); };
+function colorPicker(wheel, onPick) {
+  const box = document.createElement("div"); box.className = "cpick"; box.hidden = true;
+  box.innerHTML = '<div class="cp-prev"></div>' +
+    '<label>גוון<input type="range" class="cp-h" min="0" max="360" value="45"></label>' +
+    '<label>עוצמה<input type="range" class="cp-s" min="0" max="100" value="75"></label>' +
+    '<label>בהירות<input type="range" class="cp-l" min="8" max="95" value="55"></label>';
+  wheel.parentNode.insertAdjacentElement("afterend", box);
+  const H = $(".cp-h", box), S = $(".cp-s", box), L = $(".cp-l", box), prev = $(".cp-prev", box);
+  const paint = () => {
+    const h = +H.value, sa = +S.value;
+    S.style.background = "linear-gradient(to right," + hslHex(h, 0, 55) + "," + hslHex(h, 100, 55) + ")";
+    L.style.background = "linear-gradient(to right,#000," + hslHex(h, sa, 50) + ",#fff)";
+    prev.style.background = hslHex(h, sa, +L.value);
+  };
+  const pick = () => { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); };
+  [H, S, L].forEach(r => r.addEventListener("input", pick));
+  const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); } };
+  wheel.addEventListener("click", toggle);
+  wheel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+}
+
 /* ---------- טקסט ורקע לדף ---------- */
 (function textAndBg() {
   const page = $("#page"), pgNow = () => st.pages[st.cur];
@@ -1797,7 +1821,7 @@ function drawFree(page, pg, interactive) {
   // בניית הלוחות
   $("#tp-font").innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f.label + "</option>").join("");
   $("#tp-colors").innerHTML = TEXT_COLORS.map(col => '<button data-c="' + col + '" style="background:' + col + '" aria-label="צבע"></button>').join("");
-  $("#bg-solid").innerHTML = swatches(BG_SOLID) + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="bg-custom" value="#c9a227"></label>';
+  $("#bg-solid").innerHTML = swatches(BG_SOLID) + '<span class="wheel" id="bg-wheel" role="button" tabindex="0" aria-label="צבע אחר"></span>';
   $("#bg-grad").innerHTML = BG_GRAD.map(g => '<button data-a="' + g[0] + '" data-b="' + g[1] + '" style="background:linear-gradient(180deg,' + g[0] + "," + g[1] + ')" aria-label="מעבר צבעים"></button>').join("");
   $("#text-btn").addEventListener("click", () => {
     const pg = pgNow(); if (!pg.texts) pg.texts = [];
@@ -1863,9 +1887,8 @@ function drawFree(page, pg, interactive) {
   $("#bg-tex").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const o = pgNow().bg; setBg({ type: "texture", name: b.dataset.n, tint: (o && o.type === "texture" && o.tint) || "#ffffff" }); });
   $("#bg-tint").addEventListener("click", e => { const b = e.target.closest("button"), o = pgNow().bg; if (b && o && o.type === "texture") setBg({ ...o, tint: b.dataset.c }); });
   $("#bg-solid").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg(b.dataset.c === "#ffffff" ? null : { type: "color", color: b.dataset.c }); });
-  $("#bg-custom").addEventListener("input", e => setBg({ type: "color", color: e.target.value }));
   $("#bg-grad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setBg({ type: "gradient", color1: b.dataset.a, color2: b.dataset.b }); });
-  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + swatches(FRAME_BASIC) + '<label class="wheel" aria-label="צבע אחר"><input type="color" id="fr-custom" value="#c9a227"></label>';
+  $("#fr-colors").innerHTML = '<button data-c="" class="none" aria-label="בלי מסגרת">✕</button>' + swatches(FRAME_BASIC) + '<span class="wheel" id="fr-wheel" role="button" tabindex="0" aria-label="צבע אחר"></span>';
   let frScope = "page";
   const selIdx = () => { const pg = pgNow(); if (pg.free) return fsel; return adjLive() && adj.pg === pg && !$("#adjust").hidden ? adj.i : -1; };
   const frCur = () => { const pg = pgNow(), i = frScope === "one" ? selIdx() : -1; return i >= 0 ? frameOf(pg, i) : pg.frame; };
@@ -1906,7 +1929,8 @@ function drawFree(page, pg, interactive) {
     paintFrames($("#page"), pg); if (frScope === "all") renderStripSafe(); queueSave();
   });
   $("#fr-w").addEventListener("input", e => { const f = frCur(); setFrame({ color: f ? f.color : "#ffffff", w: Number(e.target.value) }); });
-  $("#fr-custom").addEventListener("input", e => { setFrame({ color: e.target.value, w: (frCur() || {}).w || 6 }); });
+  colorPicker($("#bg-wheel"), hex => setBg({ type: "color", color: hex }));
+  colorPicker($("#fr-wheel"), hex => setFrame({ color: hex, w: (frCur() || {}).w || 6 }));
   $("#fr-btn").addEventListener("click", () => { frScope = selIdx() >= 0 ? "one" : "page"; frUi(); });
   $("#bg-all").addEventListener("click", () => {
     const bg = pgNow().bg ? JSON.parse(JSON.stringify(pgNow().bg)) : null;
