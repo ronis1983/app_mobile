@@ -1780,18 +1780,14 @@ function drawFree(page, pg, interactive) {
 const hslHex = (h, s, l) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }, x = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + x(f(0)) + x(f(8)) + x(f(4)); };
 function colorPicker(wheel, onPick) {
   const box = document.createElement("div"); box.className = "cpick"; box.hidden = true;
-  box.innerHTML = '<div class="cp-prev"></div>' +
+  box.innerHTML =
     '<label>גוון<input type="range" class="cp-h" min="0" max="360" value="45"></label>' +
     '<input type="hidden" class="cp-s" value="75"><input type="hidden" class="cp-l" value="58">';
   wheel.parentNode.insertAdjacentElement("afterend", box);
-  const H = $(".cp-h", box), S = $(".cp-s", box), L = $(".cp-l", box), prev = $(".cp-prev", box);
-  const paint = () => {
-    const h = +H.value, sa = +S.value;
-    prev.style.background = hslHex(h, sa, +L.value);
-  };
-  const pick = () => { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); };
+  const H = $(".cp-h", box), S = $(".cp-s", box), L = $(".cp-l", box);
+  const pick = () => { onPick(hslHex(+H.value, +S.value, +L.value)); };
   H.addEventListener("input", pick);
-  const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { paint(); onPick(hslHex(+H.value, +S.value, +L.value)); } };
+  const toggle = () => { box.hidden = !box.hidden; if (!box.hidden) { onPick(hslHex(+H.value, +S.value, +L.value)); } };
   wheel.addEventListener("click", toggle);
   wheel.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
 }
