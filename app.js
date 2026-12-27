@@ -43,7 +43,7 @@ const texFile = name => { const t = TEXTURES.find(x => x[0] === name); return t 
 const bgCss = bg => !bg ? "" : bg.type === "gradient" ? "linear-gradient(180deg," + bg.color1 + "," + bg.color2 + ")" : bg.type === "texture" ? "" : bg.color || "";
 function paintBg(el, bg) {      // רקע הדף: צבע, מעבר צבעים או טקסטורה (אפור כפול צבע, כמו בתוכנה)
   if (bg && bg.type === "cover") {               // תמונת הכריכה נמתחת על כל הדף. כריכה עם חלון שקוף (רויאל) מצוירת מעל התמונות, ראו cv-ovl
-    el.style.background = bg.under ? "#fff" : "url(" + bg.src + ") " + (bg.fit ? bg.fit.o[0] * 100 + "% " + bg.fit.o[1] * 100 + "% / " + bg.fit.s * 100 + "% " + bg.fit.s * 100 + "%" : "center/100% 100%") + " no-repeat"; el.style.backgroundBlendMode = ""; return;
+    el.style.background = bg.under ? "#fff" : "url(" + bg.src + ") " + (bg.fit ? bg.fit.o[0] * 100 + "% " + bg.fit.o[1] * 100 + "% / " + bg.fit.sx * 100 + "% " + bg.fit.sy * 100 + "%" : "center/100% 100%") + " no-repeat"; el.style.backgroundBlendMode = ""; return;
   }
   el.style.background = bgCss(bg);
   if (bg && bg.type === "texture" && texFile(bg.name)) {
@@ -129,7 +129,7 @@ const covLoad = () => covData ? Promise.resolve(covData) : fetch("covers/covers.
 const covTypes = () => (covData && covData.shapes[st.shape]) || [];
 /* שאטו בדמוי עור משתמש בתמונת הכריכה של ורסאי, והחלון שלו יוצא קצת מהקצה השמאלי והתחתון שלה (כך גם בתוכנה).
    כדי שהעריכה תיראה הגיוני מגדילים את תמונת הכריכה מעט סביב הפינה הימנית-תחתונה. החלון עצמו, המידות וההדפסה לא משתנים */
-const covFit = (t, m) => t && m && t.id === "שאטו" && m.id === "דמוי עור" ? { s: 1.04, o: [0.94, 0.5] } : null;
+const covFit = (t, m) => t && m && t.id === "שאטו" && m.id === "דמוי עור" ? { sx: 1.065, sy: 1.04, o: [0.94, 0.5] } : null;
 function covFind(c) {
   const t = c && covTypes().find(x => x.id === c.type);
   const m = t && t.materials.find(x => x.id === c.material);
