@@ -154,7 +154,6 @@ function covCompose(box, c, photoUrl, showSlot) {
   if (!src) { box.textContent = ""; return; }
   const w = document.createElement("div"); w.className = "cv-comp";
   const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
-  const fit = covFit(t, m); if (fit) { img.style.transformOrigin = fit.o[0] * 100 + "% " + fit.o[1] * 100 + "%"; img.style.transform = "scale(" + fit.s + ")"; w.style.overflow = "hidden"; }
   if (m && m.slot && (photoUrl || showSlot)) {
     const sl = document.createElement("span"); const isDemo = !photoUrl; photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
     sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has" + (isDemo ? " demo" : "");
