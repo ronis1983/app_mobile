@@ -2062,7 +2062,7 @@ async function transformPhoto(id, kind) {
       const b = pg.free[i];
       if (kind === "flip") { pg.free[i] = { ...b, cl: b.cr, cr: b.cl }; return; }
       const R = fR(), ar = arOf(id), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-      let w = Math.min(b.h * R, 0.95), hh = w * R / ar;           // הגובה הישן הופך לרוחב
+      let w = Math.min(b.h / R, 0.95), hh = w * R / ar;           // הגובה הישן (בפיקסלים) הופך לרוחב החדש. R = רוחב הדף לחלק לגובהו
       if (hh > 0.95) { hh = 0.95; w = hh * ar / R; }
       pg.free[i] = { x: Math.max(0, Math.min(1 - w, cx - w / 2)), y: Math.max(0, Math.min(1 - hh, cy - hh / 2)), w, h: hh, cl: 0, ct: 0, cr: 0, cb: 0 };
     }
