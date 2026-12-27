@@ -92,9 +92,37 @@
       <button class="shape only-album" data-shape="panorama"><i style="width:34px;height:18px"></i>פנורמי</button>
       <button class="shape only-single" data-shape="landscape" hidden><i style="width:30px;height:20px"></i>לרוחב</button>
     </div>
-    <p class="cover-hint" id="cover-hint" hidden>הכריכה נבחרת אחר כך בתוכנה במחשב.</p>
+    <div id="cover-hint" hidden>
+      <h3>כריכה</h3>
+      <div class="cv-opts">
+        <button class="cv-opt" id="cv-pick" type="button"><b>בחירת כריכה</b><small>מתוך הכריכות שלנו</small></button>
+        <button class="cv-opt sel" id="cv-later" type="button"><b>אבחר כריכה יותר מאוחר</b><small>בתוכנה במחשב</small></button>
+      </div>
+      <button class="cv-sum" id="cv-sum" type="button" hidden>
+        <span class="cv-mini" id="cv-sum-img"></span>
+        <span class="cv-sum-t"><b id="cv-sum-name"></b><small id="cv-sum-sub"></small></span>
+        <span class="cv-chg">שינוי</span>
+      </button>
+    </div>
     <div class="grow"></div>
     <button class="primary" id="go-photos">המשך לבחירת תמונות</button>
+  </section>
+
+  <!-- בחירת כריכה (אלבום) -->
+  <section class="screen" id="s-cover">
+    <header class="top">
+      <button class="round back" data-back="s-product" aria-label="חזרה"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span class="step">כריכה</span>
+    </header>
+    <h2>בחירת כריכה</h2>
+    <div class="cv-stage" id="cv-stage"><img id="cv-img" alt=""><span class="cv-slot" id="cv-slot"></span></div>
+    <h3>סוג כריכה</h3>
+    <div class="cv-types" id="cv-types"></div>
+    <div id="cv-mat-wrap"><h3>חומר</h3><div class="cv-mats" id="cv-mats"></div></div>
+    <div id="cv-col-wrap"><h3>צבע <span class="cv-colname" id="cv-colname"></span></h3><div class="cv-cols" id="cv-cols"></div></div>
+    <p class="hint" id="cv-photo-note" hidden>בכריכה הזו יש חלון לתמונה. את התמונה תבחרו אחרי שתבחרו תמונות לאלבום.</p>
+    <div class="grow"></div>
+    <button class="primary" id="cv-ok">אישור</button>
   </section>
 
   <!-- 3 · תמונות -->
@@ -272,6 +300,16 @@
     </div>
   </div>
 
+
+  <div class="pop" id="cvph-pop" hidden>
+    <div class="pop-box cvph-box" role="dialog" aria-label="תמונה לכריכה">
+      <button class="pop-x" id="cvph-x" aria-label="סגירה">×</button>
+      <b>בחרו תמונה לכריכה</b>
+      <p>בכריכה שבחרתם יש חלון לתמונה. לחצו על התמונה שתופיע בו.</p>
+      <div class="cvph-grid" id="cvph-grid"></div>
+      <button class="secondary" id="cvph-skip">אבחר בתוכנה במחשב</button>
+    </div>
+  </div>
 
   <div class="pop" id="cover-pop" hidden>
     <div class="pop-box" role="dialog" aria-label="הכריכה">

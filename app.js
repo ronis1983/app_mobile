@@ -117,12 +117,130 @@ $$("[data-back]").forEach(b => b.addEventListener("click", () => show(b.dataset.
 // אין פרטים אישיים באתר: ההזמנה נשלחת באתר החנות, שם הלקוח כבר מזוהה
 
 
+/* ---------- כריכה (אלבום) ---------- */
+/* st.cover = null (אבחר אחר כך) או {type, material, color, photo}. הנתונים מ-covers/covers.json:
+   לכל צורה: סוגים > חומרים > צבעים, ולחלק מהכריכות חלון לתמונה (slot) */
+let covData = null, covDraft = null;
+const covLoad = () => covData ? Promise.resolve(covData) : fetch("covers/covers.json").then(r => r.json()).then(d => (covData = d));
+const covTypes = () => (covData && covData.shapes[st.shape]) || [];
+function covFind(c) {
+  const t = c && covTypes().find(x => x.id === c.type);
+  const m = t && t.materials.find(x => x.id === c.material);
+  const col = m && m.colors.find(x => x.id === c.color);
+  return { t, m, col };
+}
+const covPhoto = () => { const p = st.cover && st.cover.photo && photoById(st.cover.photo); return p && p.selected ? p : null; };
+function covDefault(typeId, matId) {          // כמו בתוכנה: הסוג, החומר הראשון והצבע "חום" (או הראשון)
+  const t = covTypes().find(x => x.id === typeId) || covTypes()[0]; if (!t) return null;
+  const m = t.materials.find(x => x.id === matId) || t.materials[0];
+  const col = m && (m.colors.find(x => x.id === "חום") || m.colors[0]);
+  return { type: t.id, material: m ? m.id : "", color: col ? col.id : "" };
+}
+function covCompose(box, c, photoUrl, showSlot) {
+  const { t, m, col } = covFind(c);
+  box.textContent = "";
+  const src = (col && col.img) || (t && t.thumb); if (!src) return;
+  const w = document.createElement("div"); w.className = "cv-comp";
+  const img = new Image(); img.alt = ""; img.src = "covers/" + src; w.appendChild(img);
+  if (m && m.slot && (photoUrl || showSlot)) {
+    const sl = document.createElement("span");
+    sl.className = "cv-slot" + (col && col.under ? " under" : "") + (photoUrl ? " has" : "");
+    sl.style.cssText = "left:" + m.slot[0] * 100 + "%;top:" + m.slot[1] * 100 + "%;width:" + m.slot[2] * 100 + "%;height:" + m.slot[3] * 100 + "%";
+    if (photoUrl) sl.style.backgroundImage = "url(" + photoUrl + ")";
+    w.appendChild(sl);
+  }
+  box.appendChild(w);
+}
+const covLabel = c => { const { t } = covFind(c); return t ? t.name : ""; };
+const covSub = c => [c.material, c.color].filter(Boolean).join(" · ");
+function coverUi() {                           // מסך המוצר: שתי האפשרויות והסיכום
+  const on = !!st.cover && st.product === "album";
+  $("#cv-pick").classList.toggle("sel", on); $("#cv-later").classList.toggle("sel", !on);
+  const sum = $("#cv-sum");
+  if (!on) { sum.hidden = true; return; }
+  covLoad().then(() => {
+    if (!covFind(st.cover).t) { st.cover = null; coverUi(); return; }   // הכריכה לא קיימת בצורה הזו
+    sum.hidden = false;
+    covCompose($("#cv-sum-img"), st.cover, covPhoto() ? covPhoto().thumb : "", false);
+    $("#cv-sum-name").textContent = "כריכה: " + covLabel(st.cover);
+    $("#cv-sum-sub").textContent = covSub(st.cover);
+  }).catch(() => {});
+}
+function covRender() {
+  const c = covDraft, { t, m, col } = covFind(c);
+  const types = $("#cv-types"); types.textContent = "";
+  covTypes().forEach(x => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cv-type" + (x.id === c.type ? " sel" : "");
+    if (x.thumb) { const im = new Image(); im.alt = ""; im.src = "covers/" + x.thumb; b.appendChild(im); }
+    const sp = document.createElement("span"); sp.textContent = x.name; b.appendChild(sp);
+    b.addEventListener("click", () => { covDraft = covDefault(x.id); covRender(); });
+    types.appendChild(b);
+  });
+  const mats = $("#cv-mats"); mats.textContent = "";
+  $("#cv-mat-wrap").hidden = !t || t.materials.length < 2;
+  (t ? t.materials : []).forEach(x => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cv-mat" + (x.id === c.material ? " sel" : ""); b.textContent = x.id;
+    b.addEventListener("click", () => { covDraft = covDefault(c.type, x.id); covRender(); });
+    mats.appendChild(b);
+  });
+  const cols = $("#cv-cols"); cols.textContent = "";
+  $("#cv-col-wrap").hidden = !m || !m.colors.length;
+  $("#cv-colname").textContent = col ? "· " + col.id : "";
+  (m ? m.colors : []).forEach(x => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cv-col" + (x.id === c.color ? " sel" : ""); b.style.background = x.hex; b.setAttribute("aria-label", x.id);
+    b.addEventListener("click", () => { covDraft.color = x.id; covRender(); });
+    cols.appendChild(b);
+  });
+  const ph = st.cover && st.cover.photo && photoById(st.cover.photo);
+  covCompose($("#cv-stage"), c, ph && ph.selected ? ph.thumb : "", true);
+  $("#cv-photo-note").hidden = !(m && m.slot);
+}
+async function openCover() {
+  try { await covLoad(); } catch (e) { return; }
+  covDraft = st.cover ? { type: st.cover.type, material: st.cover.material, color: st.cover.color } : covDefault();
+  if (!covDraft) return;
+  show("s-cover"); covRender();
+}
+$("#cv-pick").addEventListener("click", openCover);
+$("#cv-sum").addEventListener("click", openCover);
+$("#cv-later").addEventListener("click", () => { st.cover = null; coverUi(); queueSave(); });
+$("#cv-ok").addEventListener("click", () => {
+  const old = st.cover, same = old && old.type === covDraft.type && old.material === covDraft.material;
+  st.cover = Object.assign({}, covDraft, { photo: same ? old.photo : null, skipPhoto: same ? !!old.skipPhoto : false });
+  show("s-product"); coverUi(); queueSave();
+});
+function coverPhotoPop() {                     // בחירת התמונה לחלון הכריכה, מתוך התמונות שנבחרו לאלבום
+  const grid = $("#cvph-grid"); grid.textContent = "";
+  st.photos.filter(p => p.selected).forEach(p => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "cvph-ph" + (st.cover.photo === p.id ? " sel" : "");
+    const im = new Image(); im.alt = ""; im.src = p.thumb; b.appendChild(im);
+    b.addEventListener("click", () => { st.cover.photo = p.id; st.cover.skipPhoto = false; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); queueSave(); });
+    grid.appendChild(b);
+  });
+  $("#cvph-pop").hidden = false;
+}
+$("#cvph-x").addEventListener("click", () => { $("#cvph-pop").hidden = true; });
+$("#cvph-skip").addEventListener("click", () => { st.cover.photo = null; st.cover.skipPhoto = true; $("#cvph-pop").hidden = true; coverUi(); renderCoverNote(); queueSave(); });
+const COVER_NOTE_HTML = $("#cover-note").innerHTML;
+function renderCoverNote() {                   // מסך השליחה: הכריכה שנבחרה (או ההסבר הרגיל)
+  const box = $("#cover-note"); box.hidden = st.product !== "album";
+  if (box.hidden) return;
+  if (!st.cover || !covFind(st.cover).t) { box.innerHTML = COVER_NOTE_HTML; return; }
+  const { m } = covFind(st.cover);
+  box.innerHTML = '<div class="cv-row"><span class="cv-mini"></span><span class="cv-sum-t"><b></b><small></small></span></div>' +
+    (m && m.slot ? '<button class="secondary cv-ph-btn" type="button">' + (covPhoto() ? "החלפת תמונת הכריכה" : "בחירת תמונה לכריכה") + '</button>' : "");
+  covCompose($(".cv-mini", box), st.cover, covPhoto() ? covPhoto().thumb : "", false);
+  $("b", box).textContent = "הכריכה: " + covLabel(st.cover);
+  $("small", box).textContent = covSub(st.cover);
+  const bt = $(".cv-ph-btn", box); if (bt) bt.addEventListener("click", coverPhotoPop);
+}
+
 /* ---------- 2 · מוצר ---------- */
 function syncShapeChips() {
   $$("[data-shape]").forEach(x => x.classList.toggle("sel", x.dataset.shape === st.shape));
 }
 $$("[data-shape]").forEach(b => b.addEventListener("click", () => {
-  st.shape = b.dataset.shape; syncShapeChips();
+  st.shape = b.dataset.shape; syncShapeChips(); coverUi();
 }));
 function applyProduct() {
   $$("[data-product]").forEach(x => x.classList.toggle("sel", x.dataset.product === st.product));
@@ -132,7 +250,7 @@ function applyProduct() {
   $$(".only-single").forEach(x => { x.hidden = !col; });
   const ok = col ? ["square", "portrait", "panorama", "landscape"] : ["square", "portrait", "panorama"];
   if (!ok.includes(st.shape)) st.shape = "square";
-  syncShapeChips();
+  syncShapeChips(); coverUi();
 }
 $$("[data-product]").forEach(b => b.addEventListener("click", () => {
   if (st.product !== b.dataset.product) { st.pages = []; st.mode = ""; }
@@ -706,7 +824,15 @@ $("#sheet-remove").addEventListener("click", () => {
   st.pages[st.cur].ids[st.sheetSlot] = null; st.pages[st.cur].crops[st.sheetSlot] = null; closeSheet(); renderAll();
 });
 
-function coverPop() { if (st.product === "album") $("#cover-pop").hidden = false; }
+function coverPop() {
+  if (st.product !== "album") return;
+  const f = st.cover && covFind(st.cover);
+  if (f && f.t) {                              // נבחרה כריכה: אם יש בה חלון ואין עוד תמונה, מבקשים לבחור
+    if (f.m && f.m.slot && !covPhoto() && !st.cover.skipPhoto) coverPhotoPop();
+    return;
+  }
+  $("#cover-pop").hidden = false;
+}
 ["#cover-pop-ok", "#cover-pop-x"].forEach(q => $(q).addEventListener("click", () => { $("#cover-pop").hidden = true; }));
 $("#cover-pop").addEventListener("click", e => { if (e.target.id === "cover-pop") $("#cover-pop").hidden = true; });
 $("#go-preview").addEventListener("click", () => { autoDesign(); show("s-preview"); renderAll(); histReset(); coverPop(); });
@@ -880,9 +1006,11 @@ async function buildOrder() {
   st.sumDetail = st.product === "collage" ? used.length + " תמונות"
     : nPages + " דפים · " + used.length + " תמונות";
   st.orderNo = makeOrderNo(); st.builtAt = new Date();
+  const cv = st.product === "album" && st.cover && covFind(st.cover).t ? st.cover : null, cvp = cv && covPhoto();
+  if (cvp && !used.includes(cvp.id)) used.push(cvp.id);          // תמונת הכריכה נשלחת גם אם אינה בדפים
+  renderCoverNote();
 
   $("#sum-product").textContent = st.sumLabel;
-  $("#cover-note").hidden = st.product !== "album";
   $("#sum-detail").textContent = st.sumDetail;
   $("#send-sub").textContent = "מכינים את קובץ ההזמנה…";
   $("#prog-t").textContent = "מכינים את הקובץ";
@@ -902,6 +1030,7 @@ async function buildOrder() {
     photos: used.map(id => ({ file: names[id], original: photoById(id).name })),
     ...extra,
   };
+  if (cv) order.cover = { type: cv.type, material: cv.material, color: cv.color, photo: cvp ? names[cvp.id] : null };
   if (order.cropsInfo) { order.crops = order.cropsInfo; delete order.cropsInfo; order.cropNote = "cut=[למעלה,למטה,שמאל,ימין]: חלק המסגרת (0-0.9) שנחתך מכל צד. fit=false: התמונה ממלאת את המסגרת (עם חיתוך), zoom>=1 מגדיל. fit=true: כל התמונה בתוך המסגרת בלי חיתוך, zoom>=1 מגדיל. x,y=0..1: מיקום (0.5=מרכז)"; }
   const orderBlob = new Blob([JSON.stringify(order, null, 2)], { type: "application/json" });
   const total = orderBlob.size + used.reduce((sum, id) => sum + photoById(id).blob.size, 0);
@@ -1030,7 +1159,7 @@ async function saveDraft() {
       nextId, count: st.photos.length, sent: !!st.sent, cover: first ? first.thumbBlob : null,
       state: {
         product: st.product, shape: st.shape, pages: st.pages, cur: st.cur, mode: st.mode, manual: st.manual,
-        frame: st.frame, cap: st.cap,
+        frame: st.frame, cap: st.cap, cover: st.cover || null,
         ids: st.photos.map(p => p.id), selected: st.photos.filter(p => p.selected).map(p => p.id),
       },
     });
@@ -1064,8 +1193,8 @@ function resetAll() {
   st.photos.forEach(p => URL.revokeObjectURL(p.thumb));
   st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.manual = false; st.token++;
   st.pid = null; st.pname = ""; st.pnameCustom = false; st.sent = false; savedIds = new Set(); nextId = 1;
-  st.cap = ""; st.frame = "none"; histReset();
-  $("[data-product=album]").click(); $("[data-shape=square]").click();
+  st.cap = ""; st.frame = "none"; st.cover = null; histReset();
+  $("[data-product=album]").click(); $("[data-shape=square]").click(); coverUi();
   grid.innerHTML = ""; updatePhotosUi();
 }
 async function openProject(pid) {
@@ -1088,12 +1217,12 @@ function restoreProject(p, rows) {
   }));
   savedIds = new Set(st.photos.map(x => x.id));
   nextId = Math.max(p.nextId || 1, ...st.photos.map(x => x.id + 1), 1);
-  ["product", "shape", "pages", "cur", "mode", "manual", "frame", "cap"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
+  ["product", "shape", "pages", "cur", "mode", "manual", "frame", "cap", "cover"].forEach(k => { if (S[k] !== undefined) st[k] = S[k]; });
   st.pid = p.pid; st.pname = p.name; st.pnameCustom = !!p.nameCustom; st.sent = !!p.sent;
   if (st.product !== "album") st.product = "collage";   // עיצובים ישנים של לוח שנה / תמונה בודדת נפתחים כתמונה
   $$("[data-product]").forEach(b => b.classList.toggle("sel", b.dataset.product === st.product));
   $$("#shapes .shape").forEach(b => b.classList.toggle("sel", b.dataset.shape === st.shape));
-  applyProduct(); renderGrid(); updatePhotosUi();
+  applyProduct(); renderGrid(); updatePhotosUi(); coverUi();
   let scr = p.screen;
   if (["s-welcome", "s-send", "s-done", "s-projects"].includes(scr))
     scr = st.pages.length ? "s-preview" : "s-photos";
