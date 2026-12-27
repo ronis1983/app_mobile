@@ -154,7 +154,8 @@ function covCompose(box, c, photoUrl, showSlot) {
   if (m && m.slot && (photoUrl || showSlot)) {
     const sl = document.createElement("span"); const isDemo = !photoUrl; photoUrl = photoUrl || "covers/demo.jpg";      // בלי תמונה נבחרת: תמונת דוגמה, כדי לראות איך הכריכה תיראה
     sl.className = "cv-slot" + (col && col.under ? " under" : "") + " has" + (isDemo ? " demo" : "");
-    sl.style.cssText = "left:" + m.slot[0] * 100 + "%;top:" + m.slot[1] * 100 + "%;width:" + m.slot[2] * 100 + "%;height:" + m.slot[3] * 100 + "%";
+    const ins = isDemo ? 0.02 : 0;       // תמונת הדוגמה קצת פנימה, כדי שלא תבלוט מקצה הכריכה
+    sl.style.cssText = "left:" + (m.slot[0] + ins) * 100 + "%;top:" + (m.slot[1] + ins) * 100 + "%;width:" + (m.slot[2] - 2 * ins) * 100 + "%;height:" + (m.slot[3] - 2 * ins) * 100 + "%";
     if (photoUrl) sl.style.backgroundImage = "url(" + photoUrl + ")";
     w.appendChild(sl);
   }
