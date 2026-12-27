@@ -129,7 +129,7 @@ const covLoad = () => covData ? Promise.resolve(covData) : fetch("covers/covers.
 const covTypes = () => (covData && covData.shapes[st.shape]) || [];
 /* שאטו בדמוי עור משתמש בתמונת הכריכה של ורסאי, והחלון שלו יוצא קצת מהקצה השמאלי והתחתון שלה (כך גם בתוכנה).
    כדי שהעריכה תיראה הגיוני מגדילים את תמונת הכריכה מעט סביב הפינה הימנית-תחתונה. החלון עצמו, המידות וההדפסה לא משתנים */
-const covFit = (t, m) => t && m && t.id === "שאטו" && m.id === "דמוי עור" ? { sx: 1.03, sy: 1.04, o: [0.94, 0.5] } : null;
+const covFit = (t, m) => t && m && (t.id === "שאטו" || t.id === "ורסאי") && m.id === "דמוי עור" ? { sx: 1.03, sy: 1.04, o: [0.94, 0.5] } : null;
 function covFind(c) {
   const t = c && covTypes().find(x => x.id === c.type);
   const m = t && t.materials.find(x => x.id === c.material);
