@@ -568,9 +568,10 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .sw button,.sw .wheel{width:100%;height:auto;aspect-ratio:1;border-radius:50%}
 .sw button.none{grid-column:auto;aspect-ratio:1;height:auto;font-size:15px}
 .sw .wheel input{inset:0;width:100%;height:100%}
-#bg-grad{grid-template-columns:repeat(6,1fr)}
-#bg-grad button{border-radius:12px}
 .slot.free .fr{display:none;position:absolute;left:50%;top:-38px;margin-left:-45px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--p);color:var(--p);font-style:normal;font-size:16px;line-height:22px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;z-index:6}
 .slot.free .fr::after{content:"";position:absolute;inset:-8px}
 .slot.free.sel .fr{display:block}
 .sw{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
+/* כל העיגולים באותו גודל: צבעים, טקסטורות ומעברי צבע */
+.tx{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:100%;max-width:400px;margin-left:auto;margin-right:auto}
+.tx button,#bg-grad button{width:100%;height:auto;aspect-ratio:1;border-radius:50%}
