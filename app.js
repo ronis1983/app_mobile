@@ -199,7 +199,7 @@ function covRender() {
   });
   const cols = $("#cv-cols"); cols.textContent = "";
   $("#cv-col-wrap").hidden = !m || !m.colors.length;
-  $("#cv-colname").textContent = col ? "· " + col.id : "";
+  $("#cv-colname").textContent = col ? col.id : "";
   (m ? m.colors : []).forEach(x => {
     const b = document.createElement("button"); b.type = "button"; b.className = "cv-col" + (x.id === c.color ? " sel" : ""); b.style.background = x.hex; b.setAttribute("aria-label", x.id);
     b.addEventListener("click", () => { covDraft.color = x.id; covRender(); });

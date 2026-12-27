@@ -645,3 +645,10 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .cv-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
 .cv-cat{padding:10px 2px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-family:inherit;font-size:14px;font-weight:700;color:var(--pd)}
 .cv-cat.sel{background:var(--p);border-color:var(--p);color:#fff}
+
+/* הצבעים ליד הכריכה */
+.cv-top{display:flex;align-items:flex-start;gap:12px;margin-top:6px}
+.cv-top .cv-stage{flex:1;min-width:0;margin:0;max-width:none}
+#cv-col-wrap{flex:none;width:88px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#cv-col-wrap .cv-colname{font-size:13px;font-weight:700;color:var(--pd);min-height:18px;text-align:center}
+#cv-col-wrap .cv-cols{grid-template-columns:repeat(2,1fr);gap:8px;width:100%;max-width:none}
