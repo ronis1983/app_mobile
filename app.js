@@ -2133,3 +2133,14 @@ async function undoLast() {
   toast("הפעולה האחרונה בוטלה");
 }
 $("#undo-btn").addEventListener("click", undoLast);
+
+/* מספר גרסה קטן במסך הפתיחה, כדי שאפשר יהיה לוודא איזו גרסה נטענה בטלפון */
+function showVer() {
+  if (!window.caches) return;
+  caches.keys().then(ks => {
+    const k = ks.filter(x => /^ra-mobile-\d+$/.test(x)).sort((a, b) => parseInt(b.slice(10)) - parseInt(a.slice(10)))[0];
+    if (k) $("#ver").textContent = "גרסה " + k.slice(10);
+  });
+}
+showVer();
+if (navigator.serviceWorker) navigator.serviceWorker.ready.then(() => setTimeout(showVer, 800));
