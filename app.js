@@ -100,7 +100,7 @@ function drawTexts(page, pg, interactive) {
   fitTexts(page);
 }
 const st = {
-  name: "", phone: "", product: "album", shape: "square",
+  name: "", phone: "", product: "album", shape: "square", pPick: false, sPick: false,
   photos: [],          // {id, name, blob, thumb, selected}
   pages: [],           // [[photoId,...], ...]
   cur: 0, mode: "auto", outPages: 0, sheetSlot: 0,
@@ -338,26 +338,31 @@ function afterCoverPhoto() {                    // נבחרה תמונה לחל�
 }
 
 /* ---------- 2 · מוצר ---------- */
+/* המסך נחשף בשלבים: קודם מוצר, אחריו צורה, ובאלבום גם כריכה. st.pPick / st.sPick = כבר נבחר */
 function syncShapeChips() {
-  $$("[data-shape]").forEach(x => x.classList.toggle("sel", x.dataset.shape === st.shape));
+  $$("[data-shape]").forEach(x => x.classList.toggle("sel", !!st.sPick && x.dataset.shape === st.shape));
 }
 $$("[data-shape]").forEach(b => b.addEventListener("click", () => {
-  st.shape = b.dataset.shape; syncShapeChips(); coverUi();
+  st.shape = b.dataset.shape; st.sPick = true; applyProduct(); coverUi();
+  if (st.product === "album") $("#cover-hint").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }));
 function applyProduct() {
-  $$("[data-product]").forEach(x => x.classList.toggle("sel", x.dataset.product === st.product));
+  $$("[data-product]").forEach(x => x.classList.toggle("sel", !!st.pPick && x.dataset.product === st.product));
   const col = st.product === "collage";
-  $("#cover-hint").hidden = st.product !== "album";
+  const showSh = !!st.pPick, showCv = showSh && !!st.sPick && st.product === "album";
+  const reveal = (el, on) => { const was = el.hidden; el.hidden = !on; if (on && was) { el.classList.remove("reveal"); void el.offsetWidth; el.classList.add("reveal"); } };
+  reveal($("#shape-title"), showSh); reveal($("#shapes"), showSh); reveal($("#cover-hint"), showCv);
   $("#shape-title").textContent = col ? "צורת התמונה" : "צורת האלבום";
   $$(".only-single").forEach(x => { x.hidden = !col; });
   const ok = col ? ["square", "portrait", "panorama", "landscape"] : ["square", "panorama"];      // אלבום עומד ("לאורך") מוסתר כרגע
-  if (!ok.includes(st.shape)) st.shape = "square";
+  if (!ok.includes(st.shape)) { st.shape = "square"; st.sPick = false; }
   $$("#s-product .shape[data-shape=portrait]").forEach(x => { x.hidden = !col; });
+  $("#go-photos").disabled = !(st.pPick && st.sPick);
   syncShapeChips(); coverUi();
 }
 $$("[data-product]").forEach(b => b.addEventListener("click", () => {
-  if (st.product !== b.dataset.product) { st.pages = []; st.mode = ""; }
-  st.product = b.dataset.product; applyProduct();
+  if (st.product !== b.dataset.product) { st.pages = []; st.mode = ""; st.sPick = false; }
+  st.product = b.dataset.product; st.pPick = true; applyProduct();
 }));
 applyProduct();
 $("#go-photos").addEventListener("click", () => show("s-photos"));
@@ -1333,7 +1338,7 @@ function resetAll() {
   st.photos = []; st.pages = []; st.file = null; st.cur = 0; st.mode = "auto"; st.manual = false; st.token++;
   st.pid = null; st.pname = ""; st.pnameCustom = false; st.sent = false; savedIds = new Set(); nextId = 1;
   st.cap = ""; st.frame = "none"; st.cover = null; st.coverPg = null; st.isCover = false; st.stash = null; histReset();
-  $("[data-product=album]").click(); $("[data-shape=square]").click(); coverUi();
+  $("[data-product=album]").click(); $("[data-shape=square]").click(); st.pPick = st.sPick = false; applyProduct();
   grid.innerHTML = ""; updatePhotosUi();
 }
 async function openProject(pid) {
@@ -1362,7 +1367,7 @@ function restoreProject(p, rows) {
   if (st.product !== "album") st.product = "collage";   // עיצובים ישנים של לוח שנה / תמונה בודדת נפתחים כתמונה
   $$("[data-product]").forEach(b => b.classList.toggle("sel", b.dataset.product === st.product));
   $$("#shapes .shape").forEach(b => b.classList.toggle("sel", b.dataset.shape === st.shape));
-  applyProduct(); renderGrid(); updatePhotosUi(); coverUi();
+  st.pPick = st.sPick = true; applyProduct(); renderGrid(); updatePhotosUi(); coverUi();
   let scr = p.screen;
   if (["s-welcome", "s-send", "s-done", "s-projects"].includes(scr))
     scr = st.pages.length ? "s-preview" : "s-photos";
