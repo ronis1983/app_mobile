@@ -733,6 +733,7 @@ function drawPage(page, pg, interactive, scale) {
   const L = layoutFor(pg.n, st.shape, pg.v || 0);
   page.style.maxWidth = Math.round(sp.maxW * scale) + "px";
   page.style.aspectRatio = String(sp.ratio);
+  page.style.setProperty("--ar", String(sp.ratio));
   paintBg(page, pg.bg);
   if (pg.free) { drawFree(page, pg, interactive); drawTexts(page, pg, interactive); return; }
   page.classList.remove("freepage");
@@ -819,6 +820,7 @@ function renderPage() {
   $("#pager-t").textContent = cov ? "הכריכה" : "דף " + (st.cur + 1) + " מתוך " + st.pages.length;
   const atFirst = cov || (st.cur === 0 && !st.coverPg), atLast = cov ? !realPages().length : st.cur === st.pages.length - 1;
   $("#prev").disabled = atFirst; $("#next").disabled = atLast;
+  $("#ls-prev").disabled = atFirst; $("#ls-next").disabled = atLast;
   $("#prev").style.opacity = atFirst ? .35 : 1;
   $("#next").style.opacity = atLast ? .35 : 1;
   $("#move-prev").disabled = atLast; $("#move-next").disabled = atFirst;   // הכפתורים מסומנים בחצים: ימינה = לכיוון דף 1, שמאלה = לכיוון הסוף
@@ -970,6 +972,8 @@ $("#next").addEventListener("click", () => {
   if (st.isCover) { leaveCover(false); st.cur = 0; renderAll(); return; }
   if (st.cur < st.pages.length - 1) { st.cur++; renderAll(); }
 });
+$("#ls-prev").addEventListener("click", () => $("#prev").click());      // חצים לרוחב: אותו מעבר בין דפים
+$("#ls-next").addEventListener("click", () => $("#next").click());
 function movePage(d) {
   const j = st.cur + d;
   if (j < 0 || j >= st.pages.length) return;

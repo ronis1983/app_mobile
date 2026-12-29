@@ -188,6 +188,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
   .cards{grid-template-columns:repeat(4,1fr)}
   .book-stage .page{width:auto}
 }
+.lsnav{display:none}
 /* מכשיר מסובב לרוחב בזמן עריכה: נשאר רק הדף (עדיין ניתן לעריכה). נגיעה ברקע שליד הדף מחזירה את הכלים ושוב מסתירה אותם */
 @media (orientation:landscape) and (max-height:600px){
   body:not(.chrome) #s-preview{padding:4px calc(env(safe-area-inset-right,0px) + 8px) 4px calc(env(safe-area-inset-left,0px) + 8px)}
@@ -201,7 +202,14 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
   body:not(.chrome) #s-preview>#pn-layout,
   body:not(.chrome) #s-preview>.ccap-view{display:none!important}
   body:not(.chrome) #s-preview .pagebox{position:static;padding:0;margin:0;background:transparent;min-height:calc(100dvh - 8px);align-items:center}
-  body:not(.chrome) #s-preview #page{width:auto!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 8px);height:calc(100dvh - 8px);margin:0}
+  body:not(.chrome) #s-preview #page{width:min(calc(100vw - 112px),calc((100dvh - 8px) * var(--ar,1)))!important;height:auto!important;max-width:none!important;margin:0}
+  .lsnav{display:none}
+  body:not(.chrome) #s-preview.active .lsnav{display:flex}
+  .lsnav{position:fixed;top:50%;transform:translateY(-50%);z-index:15;width:46px;height:46px;border-radius:50%;border:0;background:rgba(86,29,82,.55);color:#fff;align-items:center;justify-content:center;padding:0}
+  .lsnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .lsnav:disabled{opacity:.25}
+  #ls-prev{right:calc(env(safe-area-inset-right,0px) + 6px)}
+  #ls-next{left:calc(env(safe-area-inset-left,0px) + 6px)}
   /* כלי העריכה (גודל תמונה, טקסט, רקע, מסגרת) נפתחים מעל הדף כשנוגעים בפריט */
   body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn){position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:62dvh;overflow:auto;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(63,20,64,.18);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
 }
