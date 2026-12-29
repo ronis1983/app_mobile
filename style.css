@@ -210,8 +210,14 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
   .lsnav:disabled{opacity:.25}
   #ls-prev{right:calc(env(safe-area-inset-right,0px) + 6px)}
   #ls-next{left:calc(env(safe-area-inset-left,0px) + 6px)}
-  /* כלי העריכה (גודל תמונה, טקסט, רקע, מסגרת) נפתחים מעל הדף כשנוגעים בפריט */
-  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn){position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:62dvh;overflow:auto;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(63,20,64,.18);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  /* כלי העריכה (גודל תמונה, טקסט, רקע, מסגרת): לוח צר בצד ימין, והדף נשאר גלוי לידו */
+  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn){position:fixed;top:0;bottom:0;right:0;left:auto;width:min(300px,42vw);z-index:20;overflow:auto;background:#fff;border-left:1px solid var(--line);box-shadow:-6px 0 20px rgba(63,20,64,.15);padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px);margin:0;gap:6px;max-height:none}
+  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn) .adj-hint{display:none}
+  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn) .secondary{height:40px;font-size:14px}
+  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn) .primary{height:42px!important}
+  body:not(.chrome) #s-preview:has(>.adjust:not([hidden]):not(.pn)) .pagebox{margin-right:min(300px,42vw);width:auto}
+  body:not(.chrome) #s-preview:has(>.adjust:not([hidden]):not(.pn)) #page{width:min(calc(100vw - min(300px,42vw) - 24px),calc((100dvh - 8px) * var(--ar,1)))!important}
+  body:not(.chrome) #s-preview:has(>.adjust:not([hidden]):not(.pn)) .lsnav{display:none}
 }
 .screen>*{flex-shrink:0}
 .screen>.grow{flex-shrink:1}
