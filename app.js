@@ -1650,7 +1650,10 @@ document.addEventListener("keydown", e => {
 if (window.matchMedia) {
   const land = matchMedia("(orientation: landscape) and (max-height: 600px)");
   const redraw = () => setTimeout(() => { if ($("#s-preview").classList.contains("active") && st.pages.length) renderPage(); }, 60);
-  const onTurn = () => { document.body.classList.remove("chrome"); redraw(); };
+  const onTurn = () => { document.body.classList.remove("chrome", "more"); if (land.matches) closePn(); else if (!pn) { pn = "photos"; applyPn(); } redraw(); };
+  if (land.matches) closePn();
+  $("#dock-more").addEventListener("click", () => document.body.classList.toggle("more"));
+  $("#s-preview > header.top").addEventListener("click", e => { if (e.target.closest("button")) document.body.classList.remove("more"); });
   (land.addEventListener ? land.addEventListener("change", onTurn) : land.addListener(onTurn));
   // נגיעה כפולה ברקע (לא על תמונה או טקסט) מציגה / מסתירה את הכלים
   let lastTap = { t: 0, x: 0, y: 0 };
