@@ -188,6 +188,11 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
   .cards{grid-template-columns:repeat(4,1fr)}
   .book-stage .page{width:auto}
 }
+/* מכשיר מסובב לרוחב: בתצוגת הספר נשארים הדפים בלבד, בלי כפתורים וכותרת */
+@media (orientation:landscape) and (max-height:600px){
+  .book{padding:6px calc(env(safe-area-inset-right,0px) + 6px) 6px calc(env(safe-area-inset-left,0px) + 6px)}
+  .book-top,.book-nav,#book-hint{display:none!important}
+}
 .screen>*{flex-shrink:0}
 .screen>.grow{flex-shrink:1}
 .screen>.scroll{flex-shrink:1}

@@ -1642,6 +1642,23 @@ document.addEventListener("keydown", e => {
   if ($("#book").hidden) return;
   if (e.key === "ArrowLeft") bookGo(1); else if (e.key === "ArrowRight") bookGo(-1); else if (e.key === "Escape") $("#book-close").click();
 });
+// סיבוב המכשיר לרוחב בזמן עריכת הדפים: נפתחת תצוגת הספר בלי אייקונים (רק הדפים); חזרה לאורך סוגרת אותה
+let autoBook = false;
+if (window.matchMedia) {
+  const land = matchMedia("(orientation: landscape) and (max-height: 600px)");
+  const onTurn = () => {
+    setTimeout(() => {
+      if (land.matches) {
+        if ($("#book").hidden && $("#s-preview").classList.contains("active") && st.pages.length) { autoBook = true; $("#open-book").click(); }
+      } else if (autoBook) {
+        autoBook = false;
+        if (!$("#book").hidden) $("#book-close").click();
+      }
+    }, 80);
+  };
+  (land.addEventListener ? land.addEventListener("change", onTurn) : land.addListener(onTurn));
+}
+$("#book-close").addEventListener("click", () => { autoBook = false; });
 let lastW = window.innerWidth;
 window.addEventListener("resize", () => { if (window.innerWidth === lastW) return; lastW = window.innerWidth; if (!$("#book").hidden) renderBook(); if ($("#s-preview").classList.contains("active") && st.pages.length) renderPage(); });
 
