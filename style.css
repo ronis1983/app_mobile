@@ -188,10 +188,22 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
   .cards{grid-template-columns:repeat(4,1fr)}
   .book-stage .page{width:auto}
 }
-/* מכשיר מסובב לרוחב: בתצוגת הספר נשארים הדפים בלבד, בלי כפתורים וכותרת */
+/* מכשיר מסובב לרוחב בזמן עריכה: נשאר רק הדף (עדיין ניתן לעריכה). נגיעה ברקע שליד הדף מחזירה את הכלים ושוב מסתירה אותם */
 @media (orientation:landscape) and (max-height:600px){
-  .book{padding:6px calc(env(safe-area-inset-right,0px) + 6px) 6px calc(env(safe-area-inset-left,0px) + 6px)}
-  .book-top,.book-nav,#book-hint{display:none!important}
+  body:not(.chrome) #s-preview{padding:4px calc(env(safe-area-inset-right,0px) + 8px) 4px calc(env(safe-area-inset-left,0px) + 8px)}
+  body:not(.chrome) #s-preview>header.top,
+  body:not(.chrome) #s-preview>.pager,
+  body:not(.chrome) #s-preview>.ghost-row,
+  body:not(.chrome) #s-preview>.strip,
+  body:not(.chrome) #s-preview>#dock,
+  body:not(.chrome) #s-preview>#cv-change,
+  body:not(.chrome) #s-preview>#pn-photos,
+  body:not(.chrome) #s-preview>#pn-layout,
+  body:not(.chrome) #s-preview>.ccap-view{display:none!important}
+  body:not(.chrome) #s-preview .pagebox{position:static;padding:0;margin:0;background:transparent;min-height:calc(100dvh - 8px);align-items:center}
+  body:not(.chrome) #s-preview #page{width:auto!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 8px);height:calc(100dvh - 8px);margin:0}
+  /* כלי העריכה (גודל תמונה, טקסט, רקע, מסגרת) נפתחים מעל הדף כשנוגעים בפריט */
+  body:not(.chrome) #s-preview>.adjust:not([hidden]):not(.pn){position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:62dvh;overflow:auto;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(63,20,64,.18);padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
 }
 .screen>*{flex-shrink:0}
 .screen>.grow{flex-shrink:1}
