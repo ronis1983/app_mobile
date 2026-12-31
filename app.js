@@ -1694,9 +1694,8 @@ function locate(id) {
 /* מוסיף תמונה לדף pi. slot = משבצת מסוימת (אם נגררו עליה), אחרת הדף מתרחב או נפתח דף חדש */
 function addToPage(pi, id, slot) {
   const pg = st.pages[pi];
-  // אותה תמונה יכולה להופיע בכמה דפים: מחפשים אותה רק בדף הזה, ובדפים אחרים היא נשארת
-  const i0 = pg.ids.indexOf(id), old = i0 >= 0 ? { p: pi, i: i0 } : null;
-  if (old && old.p === pi && (slot === undefined || slot === old.i)) { st.cur = pi; return; }
+  // אותה תמונה יכולה להופיע בכמה דפים ואף כמה פעמים באותו דף: כל הוספה מהמגש יוצרת עותק חדש
+  const old = null;
   if (pg.free && !st.manual && !pg.cover) { toAuto(pg); toast("הדף סודר מחדש אוטומטית כי המצב הידני כבוי"); }
   if (pg.free) {
     if (old) { st.pages[old.p].ids[old.i] = null; st.pages[old.p].crops[old.i] = null; if (st.pages[old.p].free) st.pages[old.p].free[old.i] = null; }
@@ -1779,8 +1778,7 @@ function renderTray() {
       if (t) { addMany(t.pi, d.ids, t.slot); pick.clear(); renderAll(); }
     } else if (drop && !d.moved) {
       if (st.manual && st.pages[st.cur].free) {        // דף חופשי: התמונה נכנסת מיד
-        if (!st.pages[st.cur].ids.includes(d.id)) { addToPage(st.cur, d.id); renderAll(); }
-        else toast("התמונה כבר בדף. גררו אותה בדף כדי להזיז");
+        addToPage(st.cur, d.id); renderAll();
       } else if (st.manual) {                                 // מצב ידני: בוחרים תמונה ואז משבצת
         hand = hand === d.id ? null : d.id;
         renderTray();
