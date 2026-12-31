@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 /* רוט אלבומים – אתר להזמנת אלבום מהנייד.
    הכול רץ בטלפון: אין שרת. בסוף נוצר קובץ הזמנה (PDF) שהלקוח שולח לסטודיו. */
 
@@ -897,15 +897,24 @@ $("#cnt-minus").addEventListener("click", () => setCount(st.pages[st.cur].n - 1)
 $("#cnt-plus").addEventListener("click", () => setCount(st.pages[st.cur].n + 1));
 
 /* בורר תמונה למשבצת */
+function pageMap() {      // לכל תמונה: רשימת מספרי הדפים שבהם היא מופיעה
+  const where = {};
+  st.pages.forEach((p, pi) => p.ids.forEach(id => { if (id) { const w = where[id] || (where[id] = []); if (!w.includes(pi + 1)) w.push(pi + 1); } }));
+  return where;
+}
+function badgeHtml(w) {
+  if (!w) return "";
+  const txt = w.length === 1 ? "דף " + w[0] : w.slice(0, 3).join("·") + (w.length > 3 ? "…" : "");
+  return '<span class="badge" title="דפים: ' + w.join(", ") + '">' + txt + '</span>';
+}
 function openSheet(slot) {
   const pg = st.pages[st.cur], cur = pg.ids[slot];
-  const where = {};
-  st.pages.forEach((p, pi) => p.ids.forEach(id => { if (id) where[id] = pi + 1; }));
+  const where = pageMap();
   const g = $("#sheet-grid"); g.innerHTML = "";
   pool().forEach(p => {
     const b = document.createElement("button");
     b.className = "ph" + (p.id === cur ? " on" : "");
-    b.innerHTML = '<img alt="">' + (where[p.id] ? '<span class="badge">דף ' + where[p.id] + '</span>' : "");
+    b.innerHTML = '<img alt="">' + badgeHtml(where[p.id]);
     b.firstChild.src = p.thumb;
     b.addEventListener("click", () => assign(slot, p.id));
     g.appendChild(b);
@@ -1722,8 +1731,7 @@ function addToPage(pi, id, slot) {
 
 function renderTray() {
   const t = $("#tray"); if (!t) return;
-  const where = {};
-  st.pages.forEach((p, pi) => p.ids.forEach(id => { if (id) where[id] = pi + 1; }));
+  const where = pageMap();
   [...pick].forEach(id => { if (!pool().some(p => p.id === id)) pick.delete(id); });
   t.innerHTML = "";
   const list = pool();
@@ -1732,7 +1740,7 @@ function renderTray() {
     b.className = "ph" + (where[p.id] ? " used" : "") + (pick.has(p.id) || hand === p.id ? " pick" : "");
     b.dataset.id = p.id;
     b.setAttribute("aria-label", "תמונה. גררו אל הדף או לחצו להוספה");
-    b.innerHTML = '<img alt="" draggable="false">' + (where[p.id] ? '<span class="badge">דף ' + where[p.id] + '</span>' : "");
+    b.innerHTML = '<img alt="" draggable="false">' + badgeHtml(where[p.id]);
     b.firstChild.src = p.thumb;
     t.appendChild(b);
   });

@@ -1,4 +1,4 @@
-@font-face{font-family:"RA Heebo";src:url(fonts/Heebo-Regular.ttf) format("truetype");font-display:swap}
+﻿@font-face{font-family:"RA Heebo";src:url(fonts/Heebo-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"RA Rubik";src:url(fonts/Rubik-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"RA Frank";src:url(fonts/FrankRuhlLibre-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"RA David";src:url(fonts/DavidLibre-Regular.ttf) format("truetype");font-display:swap}
@@ -56,7 +56,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .sheet-top b{font-size:18px;color:var(--pd)}
 .sheet .grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
 .sheet .ph.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--p)}
-.badge{position:absolute;bottom:4px;inset-inline-start:4px;background:rgba(63,20,64,.85);color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
+.badge{max-width:calc(100% - 8px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;bottom:4px;inset-inline-start:4px;background:rgba(63,20,64,.85);color:#fff;font-size:11px;padding:1px 6px;border-radius:8px}
 .row2{display:flex;gap:10px}
 .row2 .secondary{flex:1}
 
@@ -231,6 +231,7 @@ input:focus{outline:2px solid var(--p);outline-offset:1px}
 .tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:6px 2px;min-height:80px}
 .tray .ph{flex:0 0 68px;width:68px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .tray .ph.used{opacity:.5}
+.tray .ph .badge{max-width:calc(100% - 8px);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;padding:1px 4px}
 .tray .ph img{pointer-events:none}
 .slot.drop,.strip button.drop{outline:3px solid var(--p);outline-offset:-3px}
 .page.drop{box-shadow:0 0 0 4px var(--p)}
